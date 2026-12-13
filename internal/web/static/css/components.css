@@ -1,1373 +1,1006 @@
-/*
- * Jellyfin-watched styles. Tokens only: every colour, size and space is var(--…) from
- * tokens.css. Hairlines are 1px borders; the selected tab's underline is 2px
- * (DESIGN tokens sheet: "2 px accent").
- *
- * Order: fonts, base, layout (header, page head, list head, password page),
- * then one
- * section per component in the same order as templates/components/.
- *
- * The one raw length is the narrow-screen breakpoint (40rem): media queries
- * can't read custom properties, and the design has no breakpoint token.
- */
+/* Jellyfin-watched components, styled from the House design system.
+   Every value is a token from tokens.css; a size House gives no token for
+   is a calc() of tokens, with a comment saying why. One section per
+   component, after the base and the page shell.
 
-/* ------------------------------------------------------------------ fonts */
-/* Instrument Sans (variable weight) and IBM Plex Mono, SIL OFL 1.1; see
-   fonts/OFL-*.txt. Latin and Latin Extended subsets from Fontsource 5.3.0.
-   Anything outside them falls back to the system stacks in tokens.css. */
+   Breakpoints: the navigation is a sidebar from 960px and a bottom tab bar
+   below it (a media query). Lists answer to the width of the content
+   (container "content"): rows stack under 600px; from 840px the year and
+   date added get columns of their own, and the list header can sort by
+   every key, so the sort select steps aside. */
 
+/* ---------- Fonts: IBM Plex Sans 400/500/600, self-hosted ---------- */
 @font-face {
-  font-family: "Instrument Sans";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url("../fonts/instrument-sans-latin-ext-wght-normal.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Instrument Sans";
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url("../fonts/instrument-sans-latin-wght-normal.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "IBM Plex Mono";
+  font-family: "IBM Plex Sans";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("../fonts/ibm-plex-mono-latin-ext-400-normal.woff2") format("woff2");
+  src: url("../fonts/ibm-plex-sans-latin-ext-400-normal.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: "IBM Plex Mono";
+  font-family: "IBM Plex Sans";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("../fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
+  src: url("../fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "IBM Plex Mono";
+  font-family: "IBM Plex Sans";
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url("../fonts/ibm-plex-mono-latin-ext-500-normal.woff2") format("woff2");
+  src: url("../fonts/ibm-plex-sans-latin-ext-500-normal.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: "IBM Plex Mono";
+  font-family: "IBM Plex Sans";
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url("../fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
+  src: url("../fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/ibm-plex-sans-latin-ext-600-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* ------------------------------------------------------------------- base */
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html {
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-sans);
-  font-size: var(--text-md);
-  line-height: 1.5;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
+html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  min-width: 0;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-h1,
-h2,
-p,
-ul {
-  margin: 0;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-/* The one focus style: 2px accent ring with a 2px page-coloured gap. The
-   transparent outline keeps a visible ring in forced-colours mode. */
-:focus-visible {
-  outline: 2px solid transparent;
-  box-shadow: var(--focus-ring);
-}
-
-/* ------------------------------------------------------------ app-header */
-/* The mark and name, Movies / TV shows tabs, refresh control on the right. */
-
-/* position: the refresh control's loading hairline sits on the bottom edge;
-   overflow-x clips it as it slides out of either side. */
-.app-header {
-  position: relative;
-  overflow-x: clip;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  column-gap: var(--space-10);
-  padding-inline: var(--space-8);
-  border-bottom: 1px solid var(--line);
-}
-
-.app-header__brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--control-h);
-  margin-block: var(--space-3);
-  border-radius: var(--radius-md);
-  color: var(--text);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-strong);
-  line-height: 1;
-}
-
-.app-header__mark {
-  width: var(--space-5);
-  height: var(--space-5);
-  flex: none;
-}
-
-.app-header__tabs {
-  display: flex;
-}
-
-.app-header__tab {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding-inline: var(--space-4);
-  margin-bottom: -1px; /* the underline sits on the header's hairline */
-  border-bottom: 2px solid transparent;
-  color: var(--text-2);
-  font-size: var(--text-row);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-  transition: color var(--duration) ease, border-color var(--duration) ease;
-}
-
-/* Tabs run to the top of the page, so their focus ring sits inside them. */
-.app-header__tab:focus-visible {
-  box-shadow: none;
-  outline: 2px solid var(--accent);
-  outline-offset: calc(-1 * var(--space-1));
-  border-radius: var(--radius-md);
-}
-
-.app-header__tab:hover {
-  color: var(--text);
-}
-
-.app-header__tab[aria-current="page"] {
-  color: var(--text);
-  border-bottom-color: var(--accent);
-}
-
-.app-header__count {
-  color: var(--text-3);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
-}
-
-.app-header__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  margin-left: auto;
-}
-
-@media (max-width: 40rem) {
-  .app-header {
-    column-gap: var(--space-4);
-    padding-inline: var(--space-4);
-  }
-
-  /* Tabs take their own full-width row under the name and refresh control. */
-  .app-header__tabs {
-    order: 3;
-    flex-basis: 100%;
-    margin-inline: calc(-1 * var(--space-4));
-  }
-
-  .app-header__tab {
-    padding-block: var(--space-3);
-  }
-}
-
-/* -------------------------------------------------------------- page-head */
-/* Page title and summary, with search and sort on a row beneath them, the
-   same on every tab. */
-
-.page-head {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
-  padding: var(--space-8) var(--space-8) var(--space-5);
-  border-bottom: 1px solid var(--line);
-}
-
-.page-head__title {
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-strong);
-  line-height: 1.1;
-}
-
-.page-head__summary {
-  margin-top: var(--space-2);
-  color: var(--text-3);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-}
-
-.page-head__tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--space-3) var(--space-5);
-}
-
-.page-head__tools:empty {
-  display: none;
-}
-
-/* -------------------------------------------------------------- list-head */
-/* Column labels above a list; shares the row's grid. */
-
-/* Rows and the list head share one column template: poster, title (1fr),
-   size (a fixed width, so sizes line up down the list), completion (1fr). The
-   size column is twice --space-12: the design has no token for it, and 96px
-   fits "Unknown" and "1024.0 GB". */
-.list-head {
-  display: grid;
-  grid-template-columns: var(--poster-w) minmax(0, 1fr) calc(2 * var(--space-12)) minmax(0, 1fr);
-  column-gap: var(--space-6);
-  align-items: center;
-  min-height: var(--space-10);
-  padding-inline: var(--space-8);
-  background: var(--bg-sunken);
-  border-bottom: 1px solid var(--line);
-  color: var(--text-3);
-  font-size: var(--text-xs);
-}
-
-.list-head__title {
-  grid-column: 2;
-}
-
-.list-head__size {
-  text-align: right;
-}
-
-@media (max-width: 40rem) {
-  .page-head,
-  .list-head {
-    padding-inline: var(--space-4);
-  }
-
-  .list-head {
-    grid-template-columns: var(--poster-w) minmax(0, 1fr);
-    column-gap: var(--space-4);
-  }
-
-  /* Size and completion stack under the title, so their labels go. */
-  .list-head__size,
-  .list-head__completion {
-    display: none;
-  }
-}
-
-/* ---------------------------------------------------------- password-page */
-/* The password screen: no header. The mark and name, the heading,
-   what the password is, then the password-form, in one column centred on
-   the page. The column is nine --space-10 (360px) wide, as in the
-   Password mockup; the design has no token for it. */
-
-.password-page {
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding: var(--space-10) var(--space-4);
-}
-
-.password-page__panel {
-  width: calc(9 * var(--space-10));
-  max-width: 100%;
-}
-
-.password-page__brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-8);
-  color: var(--text);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-medium);
-  line-height: 1;
-}
-
-.password-page__mark {
-  width: var(--space-6);
-  height: var(--space-6);
-  flex: none;
-}
-
-.password-page__title {
-  color: var(--text);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-strong);
-  line-height: 1.25;
-}
-
-.password-page__text {
-  margin-top: var(--space-2);
-  color: var(--text-2);
-  font-size: var(--text-md);
-}
-
-.password-page .password-form {
-  margin-top: var(--space-8);
-}
-
-/* --------------------------------------------------------------- button */
-/* Default: outlined control. --primary: accent fill (password screen only).
-   --disclosure: borderless text after a chevron ("Show 35 seasons" / "Hide
-   seasons"), sized to sit in a line of meta text. __icon: a 16px stroke
-   icon before the label ("Expand all"). A link (a series' disclosure, which
-   works without JavaScript) looks the same as a button. */
-
-.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: var(--control-h);
-  padding-inline: var(--space-4);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--duration) ease, border-color var(--duration) ease;
-}
-
-.button:hover {
-  background: var(--bg-hover);
-}
-
-.button--primary {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: var(--weight-strong);
-}
-
-.button--primary:hover {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
-}
-
-.button__icon {
-  width: var(--space-4);
-  height: var(--space-4);
-  flex: none;
-}
-
-.button--disclosure {
-  min-height: 0;
-  gap: var(--space-1);
-  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
-  border-color: transparent;
-  border-radius: var(--radius-sm);
-  font-size: inherit;
-  line-height: inherit;
-}
-
-.button--disclosure .button__icon {
-  color: var(--text-2);
-}
-
-/* --busy: an action under way ("Refreshing…"). Dimmed on the raised
-   surface, with no hover, but still focusable (aria-disabled). */
-.button--busy,
-.button--busy:hover {
-  border-color: var(--line-strong);
-  background: var(--bg-raised);
-  color: var(--text-2);
-  cursor: default;
-}
-
-/* The spinner's arc turns once per six durations; reduced motion sets
-   --duration to 0ms, which holds it still. */
-.button__icon--spin {
-  animation: button-spin calc(6 * var(--duration)) linear infinite;
-}
-
-@keyframes button-spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-
-/* ----------------------------------------------------------- completion */
-/* Who completed an item: a user-group, then (seasons only) each in-progress
-   user's tag on a line of its own; or the plain "Not completed by anyone".
-   None of it takes the accent or any colour of its own (DESIGN.md §3). */
-
-.completion {
-  min-width: 0;
-}
-
-.completion > * + * {
-  margin-top: var(--space-2);
-}
-
-.completion__progress {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: start;
-  padding: 0;
-  list-style: none;
-}
-
-.completion__none {
-  color: var(--text-2);
-  font-size: var(--text-md);
-  line-height: 1.4;
-}
-
-/* ---------------------------------------------------------- empty-state */
-/* In place of a list: a headline over plain lines of detail, lined up with
-   the list's titles (poster column + gap in from the page edge). --loading:
-   the first load, centred under the reel mark. */
-
-.empty-state {
-  padding: var(--space-12) var(--space-8);
-  padding-left: calc(var(--space-8) + var(--poster-w) + var(--space-6));
-  color: var(--text-2);
-}
-
-.empty-state__headline {
-  margin: 0 0 var(--space-3);
-  color: var(--text);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-medium);
-  line-height: 1.3;
-}
-
-.empty-state__line {
-  font-size: var(--text-md);
-  line-height: 1.6;
-}
-
-.empty-state__action {
-  margin-top: var(--space-5);
-}
-
-.empty-state--loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: calc(2 * var(--space-12)) var(--space-8);
-  text-align: center;
-}
-
-.empty-state--loading .empty-state__headline {
-  margin-bottom: var(--space-4);
-}
-
-.empty-state__mark {
-  width: var(--space-8);
-  height: var(--space-8);
-  margin-bottom: var(--space-6);
-  color: var(--text-2);
-}
-
-@media (max-width: 40rem) {
-  .empty-state,
-  .empty-state--loading {
-    padding-inline: var(--space-4);
-  }
-
-  .empty-state--loading {
-    padding-block: var(--space-12);
-  }
-}
-
-/* -------------------------------------------------------- list-controls */
-/* The search box, then the sort control, as one form on its own row under
-   the page title. On a narrow screen the search box takes the full width and the
-   sort control wraps beneath it. */
-
-.list-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--space-3) var(--space-5);
-}
-
-@media (max-width: 40rem) {
-  .page-head__tools,
-  .list-controls {
-    width: 100%;
-  }
-}
-
-/* ------------------------------------------------------------ movie-row */
-/* Poster, title over year and added date, size, then who completed it.
-   Narrow screens stack size and completion under the title. */
-
-.movie-list {
-  padding: 0;
-  list-style: none;
-}
-
-.movie-row {
-  display: grid;
-  grid-template-columns: var(--poster-w) minmax(0, 1fr) calc(2 * var(--space-12)) minmax(0, 1fr);
-  column-gap: var(--space-6);
-  align-items: center;
-  min-height: var(--row-min);
-  padding: var(--space-2) var(--space-8);
-  border-bottom: 1px solid var(--line-soft);
-  transition: background-color var(--duration) ease;
-}
-
-.movie-row:hover {
-  background: var(--bg-raised);
-}
-
-.movie-row__title {
-  font-size: var(--text-row);
-  font-weight: var(--weight-medium);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.movie-row__meta {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-3);
-  margin-top: var(--space-1);
-  color: var(--text-3);
-  font-size: var(--text-sm);
-  line-height: 1.4;
-}
-
-.movie-row__year {
-  font-family: var(--font-mono);
-}
-
-/* On wide screens size and completion are grid columns of the row itself. */
-.movie-row__facts {
-  display: contents;
-}
-
-.movie-row__size {
-  text-align: right;
-}
-
-@media (max-width: 40rem) {
-  .movie-row {
-    grid-template-columns: var(--poster-w) minmax(0, 1fr);
-    column-gap: var(--space-4);
-    padding-block: var(--space-3);
-    padding-inline: var(--space-4);
-  }
-
-  .movie-row > .poster {
-    grid-row: 1 / span 2;
-    align-self: start;
-  }
-
-  /* Size, then completion beside it, wrapping under it when it won't fit. */
-  .movie-row__facts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-4);
-    margin-top: var(--space-2);
-  }
-
-  .movie-row__main,
-  .movie-row__facts {
-    grid-column: 2;
-  }
-
-  .movie-row__size {
-    text-align: left;
-  }
-
-  .movie-row__completion {
-    min-width: 0;
-    max-width: 100%;
-  }
-}
-
-/* --------------------------------------------------------------- notice */
-/* The one notice style: raised surface, strong hairline, info mark. What
-   happened, then what the app is doing. Never a warning colour. Sits
-   between the page head and the list. */
-
-.notice {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--space-3);
-  row-gap: var(--space-1);
-  margin: var(--space-5) var(--space-8);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-lg);
-  background: var(--bg-raised);
-}
-
-.notice__mark {
-  grid-row: 1 / span 2;
-  width: var(--space-4);
-  height: var(--space-4);
-  margin-top: calc(var(--space-1) / 2);
-  color: var(--text-2);
-}
-
-.notice__headline {
-  grid-column: 2;
-  color: var(--text);
-  font-size: var(--text-row);
-  font-weight: var(--weight-medium);
-  line-height: 1.4;
-}
-
-.notice__detail {
-  grid-column: 2;
-  color: var(--text-2);
-  font-size: var(--text-md);
-}
-
-@media (max-width: 40rem) {
-  .notice {
-    margin: var(--space-4);
-    padding: var(--space-3) var(--space-4);
-  }
-}
-
-/* --------------------------------------------------------- password-form */
-/* A labelled sunken field, then the primary button at full width. The
-   error state marks the field with a strong text-coloured edge and puts
-   the message, after an info mark, under it: neutral, never a warning
-   colour. */
-
-.password-form {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.password-form__field {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.password-form__label {
-  color: var(--text);
-  font-size: var(--text-md);
-  font-weight: var(--weight-medium);
-}
-
-.password-form__input {
-  width: 100%;
-  min-height: var(--control-h);
-  margin: 0;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-md);
-  background: var(--bg-sunken);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-md);
-}
-
-/* A 2px edge: the border and an inset line inside it. Keeps the focus
-   ring when focused, which :focus-visible alone would lose here. */
-.password-form__input[aria-invalid="true"] {
-  border-color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--text);
-}
-
-.password-form__input[aria-invalid="true"]:focus-visible {
-  box-shadow: inset 0 0 0 1px var(--text), var(--focus-ring);
-}
-
-.password-form__error {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  color: var(--text);
-  font-size: var(--text-sm);
-  line-height: 1.4;
-}
-
-.password-form__error-mark {
-  width: var(--space-4);
-  height: var(--space-4);
-  flex: none;
-  color: var(--text-2);
-}
-
-.password-form .button {
-  width: 100%;
-}
-
-/* --------------------------------------------------------------- poster */
-/* Fixed 48×72 (2:3) slot, the same for every variant so rows never shift.
-   The plain block behind an image is its loading state (States sheet, "Image
-   loading"). __image: the cover, cropped to fill; if it fails to load, its
-   alt text is transparent and ::after hides the broken-image mark, leaving
-   the plain block. --missing: no poster in Jellyfin, a dashed strong
-   hairline around an image-off mark.
-   --placeholder: the title's initial on a plain block. */
-
-.poster {
-  position: relative;
-  width: var(--poster-w);
-  height: var(--poster-h);
-  flex: none;
-  overflow: hidden;
-  border-radius: var(--radius-xs);
-  background: var(--bg-hover);
-}
-
-.poster__image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  position: relative;
-  object-fit: cover;
-  color: transparent;
-}
-
-/* Browsers only draw an image's ::after when it failed to load; it covers
-   the broken-image mark with the plain block. */
-.poster__image::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--bg-hover);
-}
-
-.poster--missing {
-  display: grid;
-  place-items: center;
-  border: 1px dashed var(--line-strong);
-  background: transparent;
-  color: var(--text-3);
-}
-
-.poster__missing-mark {
-  width: var(--space-3);
-  height: var(--space-3);
-}
-
-.poster__initial {
-  position: absolute;
-  left: var(--space-2);
-  bottom: var(--space-1);
-  color: var(--text-3);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-strong);
-  line-height: 1;
-}
-
-/* ------------------------------------------------------ refresh-control */
-/* "Updated 12 minutes ago" then the "Refresh now" / "Refreshing…" button,
-   at the right of the header. __hairline is the loading line on the
-   header's bottom edge (positioned against .app-header): a quarter of its
-   width in the accent, sliding across while a refresh runs. With reduced
-   motion (--duration 0ms) it stays still at a fixed width and place. */
-
-.refresh-control {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.refresh-control__updated {
-  color: var(--text-3);
-  font-size: var(--text-md);
-  white-space: nowrap;
-}
-
-.refresh-control__hairline {
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  width: 25%;
-  height: 2px;
-  background: var(--accent);
-  transform: translateX(100%);
-  animation: refresh-control-slide calc(10 * var(--duration)) ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes refresh-control-slide {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(400%);
-  }
-}
-
-@media (max-width: 40rem) {
-  .refresh-control {
-    gap: var(--space-3);
-  }
-
-  .refresh-control__updated {
-    font-size: var(--text-sm);
-  }
-}
-
-/* --------------------------------------------------------------- search */
-/* A sunken input with a magnifier before the text and, once there is text,
-   a × that clears it. The width is six --space-12: the design has no token
-   for it, and it fits the Movies and TV shows mockups (254–300px). */
-
-.search {
-  position: relative;
-  width: calc(6 * var(--space-12));
-  max-width: 100%;
-}
-
-.search__icon {
-  position: absolute;
-  top: 50%;
-  left: var(--space-4);
-  width: var(--space-4);
-  height: var(--space-4);
-  color: var(--text-3);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-
-/* Text starts after the icon: its inset, its width and --space-2. */
-.search__input {
-  width: 100%;
-  min-height: var(--control-h);
-  margin: 0;
-  padding: 0 var(--space-10) 0 calc(2 * var(--space-4) + var(--space-2));
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-md);
-  background: var(--bg-sunken);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-md);
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-.search__input::placeholder {
-  color: var(--text-3);
-  opacity: 1;
-}
-
-.search__input::-webkit-search-cancel-button,
-.search__input::-webkit-search-decoration {
-  -webkit-appearance: none;
-  appearance: none;
-}
-
-.search__clear {
-  position: absolute;
-  top: 50%;
-  right: var(--space-1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--space-8);
-  height: var(--space-8);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-2);
-  cursor: pointer;
-  transform: translateY(-50%);
-}
-
-.search__clear:hover {
-  background: var(--bg-hover);
-  color: var(--text);
-}
-
-/* Nothing to clear. */
-.search__input:placeholder-shown ~ .search__clear {
-  display: none;
-}
-
-@media (max-width: 40rem) {
-  .search {
-    width: 100%;
-  }
-}
-
-/* ----------------------------------------------------------- season-row */
-/* One season under its series, on the same columns as the list head: the
-   poster column holds the series' rail; then the name and episode count
-   under a hairline; size; completion. The name cell is at least
-   --season-row-min tall and centres on the completion beside it. Narrow
-   screens stack size and completion under the name. */
-
-.season-row {
-  display: grid;
-  grid-template-columns: var(--poster-w) minmax(0, 1fr) calc(2 * var(--space-12)) minmax(0, 1fr);
-  column-gap: var(--space-6);
-  align-items: center;
-  padding: var(--space-1) var(--space-8);
-}
-
-.season-row__main {
-  grid-column: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-content: center;
-  align-items: baseline;
-  column-gap: var(--space-3);
-  min-height: var(--season-row-min);
-  border-top: 1px solid var(--line-soft);
-}
-
-.season-row__name {
-  margin: 0;
-  font-size: var(--text-row);
-  font-weight: var(--weight-regular);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.season-row__episodes {
-  color: var(--text-3);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-}
-
-.season-row__facts {
-  display: contents;
-}
-
-.season-row__size {
-  text-align: right;
-}
-
-@media (max-width: 40rem) {
-  .season-row {
-    grid-template-columns: var(--poster-w) minmax(0, 1fr);
-    column-gap: var(--space-4);
-    padding-inline: var(--space-4);
-    padding-bottom: var(--space-3);
-  }
-
-  .season-row__main {
-    min-height: 0;
-    padding-top: var(--space-3);
-  }
-
-  .season-row__facts {
-    grid-column: 2;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-4);
-    margin-top: var(--space-2);
-  }
-
-  .season-row__size {
-    text-align: left;
-  }
-
-  .season-row__completion {
-    min-width: 0;
-    max-width: 100%;
-  }
-}
-
-/* ----------------------------------------------------------- series-row */
-/* A series: its head on the movie-row grid (poster, title over year, counts
-   and the disclosure, then the series total and, while collapsed, its
-   rolled-up completion), and its seasons below, hung on a hairline rail
-   down the middle of the poster column. The whole series is one row of the
-   list, divided from the next by a soft hairline. Narrow screens stack size
-   and completion under the title, as movie-row does. */
-
-.series-list {
-  padding: 0;
-  list-style: none;
-}
-
-.series-row {
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.series-row__head {
-  display: grid;
-  grid-template-columns: var(--poster-w) minmax(0, 1fr) calc(2 * var(--space-12)) minmax(0, 1fr);
-  column-gap: var(--space-6);
-  align-items: center;
-  min-height: var(--row-min);
-  padding: var(--space-2) var(--space-8);
-}
-
-.series-row__title {
-  font-size: var(--text-row);
-  font-weight: var(--weight-medium);
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-
-.series-row__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: var(--space-4);
-  margin-top: var(--space-1);
-  color: var(--text-3);
-  font-size: var(--text-sm);
-  line-height: 1.4;
-}
-
-.series-row__year,
-.series-row__counts {
-  font-family: var(--font-mono);
-}
-
-/* On wide screens size and completion are grid columns of the head. */
-.series-row__facts {
-  display: contents;
-}
-
-.series-row__size {
-  text-align: right;
-}
-
-.series-row__seasons {
-  position: relative;
-  padding: 0 0 var(--space-3);
-  list-style: none;
-}
-
-.series-row__seasons::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: var(--space-3);
-  left: calc(var(--space-8) + var(--poster-w) / 2);
-  width: 1px;
-  background: var(--line);
-}
-
-@media (max-width: 40rem) {
-  .series-row__head {
-    grid-template-columns: var(--poster-w) minmax(0, 1fr);
-    column-gap: var(--space-4);
-    padding-block: var(--space-3);
-    padding-inline: var(--space-4);
-  }
-
-  .series-row__head > .poster {
-    grid-row: 1 / span 2;
-    align-self: start;
-  }
-
-  /* Size, then completion beside it, wrapping under it when it won't fit. */
-  .series-row__facts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-4);
-    margin-top: var(--space-2);
-  }
-
-  .series-row__main,
-  .series-row__facts {
-    grid-column: 2;
-  }
-
-  .series-row__size {
-    text-align: left;
-  }
-
-  .series-row__completion {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .series-row__seasons::before {
-    left: calc(var(--space-4) + var(--poster-w) / 2);
-  }
-}
-
-/* ----------------------------------------------------------------- size */
-/* Mono value, one decimal, with a small dim unit. Every size has the same
-   weight and colour however large (DESIGN.md §3). --unknown: "Unknown" in
-   the body face. __note: "+ N unknown" on its own line under a sum. */
-
-.size {
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: var(--text-row);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.size__unit {
-  color: var(--text-3);
-  font-size: var(--text-xs);
-}
-
-.size__note {
-  display: block;
-  color: var(--text-3);
-  font-size: var(--text-xs);
-}
-
-.size--unknown {
-  color: var(--text-3);
+  background: var(--bg-base);
+  color: var(--text-primary);
   font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* --------------------------------------------------------- sort-control */
-/* "Sort by", a segmented group of keys, then the direction button (a
-   default button). Every segment looks the same; the selected one is shown
-   by fill, weight and a 2px accent underline, not colour alone (Components
-   sheet). The accent is allowed here: the selected sort is interaction. */
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
 
-.sort-control {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
+a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-.sort-control__label {
-  margin-right: calc(-1 * var(--space-1));
-  color: var(--text-3);
-  font-size: var(--text-md);
-}
+[hidden] { display: none !important; }
 
-.sort-control__segments {
-  display: inline-flex;
-  gap: var(--space-1);
-  min-height: var(--control-h);
-  padding: var(--space-1);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-}
-
-.sort-control__segment {
-  padding: 0 var(--space-3);
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-top: 2px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-2);
-  font: inherit;
-  font-size: var(--text-md);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--duration) ease;
-}
-
-.sort-control__segment:hover {
-  background: var(--bg-raised);
-  color: var(--text);
-}
-
-.sort-control__segment[aria-pressed="true"] {
-  border-bottom-color: var(--accent);
-  background: var(--bg-hover);
-  color: var(--text);
-  font-weight: var(--weight-medium);
-}
-
-/* ----------------------------------------------------------- user-group */
-/* A row of user tags. Five or more collapse to a disclosure: overlapping
-   code squares, then "All 10 users" / "6 users" and a chevron; opening it
-   lists the full tags underneath. */
-
-.user-group__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: 0;
-  list-style: none;
-}
-
-/* flex-wrap: a very narrow column puts the label under the stack rather
-   than overflowing. */
-.user-group__summary {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  max-width: 100%;
-  gap: var(--space-3);
-  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--bg-raised);
-  color: var(--text);
-  font-size: var(--text-sm);
-  line-height: 1.4;
-  list-style: none;
-  cursor: pointer;
-  transition: background-color var(--duration) ease;
-}
-
-.user-group__summary::-webkit-details-marker {
-  display: none;
-}
-
-.user-group__summary:hover {
-  background: var(--bg-hover);
-}
-
-.user-group__stack {
-  display: flex;
-}
-
-/* Each code tucks under the next, separated by a surface-coloured ring. */
-.user-group__stack .user-code {
-  outline: 2px solid var(--bg-raised);
-}
-
-.user-group__stack .user-code + .user-code {
-  margin-left: calc(-1 * var(--space-1));
-}
-
-.user-group__count {
-  font-family: var(--font-mono);
-}
-
-.user-group__chevron {
-  width: var(--space-4);
-  height: var(--space-4);
-  color: var(--text-3);
-  transition: transform var(--duration) ease;
-}
-
-.user-group[open] .user-group__chevron {
-  transform: rotate(180deg);
-}
-
-.user-group[open] .user-group__tags {
-  margin-top: var(--space-2);
-}
-
-/* ------------------------------------------------------------- user-tag */
-/* A user's name after their two-letter code. The code, on the user's hue
-   (--user-1…--user-10, in Jellyfin's /Users order), is what tells users
-   apart; the hue only speeds scanning and carries no meaning. */
-
-.user-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: 100%;
-  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--bg-raised);
-  color: var(--text);
-  font-size: var(--text-sm);
-  line-height: 1.4;
-}
-
-.user-tag__name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-/* --progress: "x / y" in mono and a thin bar showing the same fraction. The
-   bar is plain text colour on a hairline track: progress, not a score. */
-.user-tag__count {
-  color: var(--text-2);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-
-.user-tag__bar {
-  display: block;
-  flex: none;
-  width: var(--space-7);
-  height: calc(var(--space-1) / 2);
-  overflow: hidden;
-  border-radius: var(--radius-xs);
-  background: var(--line-strong);
-}
-
-.user-tag__fill {
-  display: block;
-  height: 100%;
-  background: var(--text-2);
-}
-
-/* What screen readers hear instead of "x / y": hidden from view only. */
-.user-tag__sr {
+.visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
-  clip-path: inset(50%);
+  clip: rect(0 0 0 0);
   white-space: nowrap;
 }
 
-.user-code {
+/* ---------- Page shell (layout.tmpl): app-nav, page-header, page ---------- */
+.app { min-height: 100dvh; }
+
+/* app-nav: the sidebar (House: Sidebar), fixed on the left. */
+.app-nav {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--sidebar-w);
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-subtle);
+  z-index: 2;
+}
+
+.app-nav__brand {
+  /* The app's name in plain type, as House's Sidebar brand: no logo. */
+  padding: var(--space-2) calc(var(--space-2) + 2px) 0;
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  font-weight: var(--weight-strong);
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+
+.app-nav__tabs { display: flex; flex-direction: column; gap: 2px; }
+
+.app-nav__tab {
+  height: var(--control-h);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-2) + 2px);
+  padding: 0 calc(var(--space-2) + 2px);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+.app-nav__tab:hover { color: var(--text-primary); background: var(--bg-raised); }
+.app-nav__tab[aria-current="page"] { color: var(--accent-ink); background: var(--accent-subtle); }
+.app-nav__tab .icon { width: var(--icon-sm); height: var(--icon-sm); }
+
+.app-nav__count {
+  /* House Badge: an 18px pill of tabular figures. */
+  margin-left: auto;
+  min-width: calc(var(--space-5) + 2px);
+  height: calc(var(--space-4) + 2px);
+  padding: 0 calc(var(--space-2) - 1px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: none;
-  min-width: var(--space-5);
-  padding: 1px var(--space-1);
-  border-radius: var(--radius-xs);
-  background: var(--user-1);
-  color: var(--on-user);
-  font-family: var(--font-mono);
+  border-radius: var(--radius-full);
+  background: var(--border-subtle);
+  color: var(--text-primary);
   font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  line-height: 1.4;
+  font-weight: var(--weight-strong);
 }
 
-.user-code--hue-1 { background: var(--user-1); }
-.user-code--hue-2 { background: var(--user-2); }
-.user-code--hue-3 { background: var(--user-3); }
-.user-code--hue-4 { background: var(--user-4); }
-.user-code--hue-5 { background: var(--user-5); }
-.user-code--hue-6 { background: var(--user-6); }
-.user-code--hue-7 { background: var(--user-7); }
-.user-code--hue-8 { background: var(--user-8); }
-.user-code--hue-9 { background: var(--user-9); }
-.user-code--hue-10 { background: var(--user-10); }
+.page {
+  margin-left: var(--sidebar-w);
+  min-width: 0;
+}
+
+/* page-header (House: PageHeader): title and summary left, refresh right. */
+.page-header {
+  min-height: var(--page-header-h);
+  padding: var(--space-3) var(--space-8);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.page-header__text {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+}
+
+.page-header__title {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: var(--weight-strong);
+}
+
+.page-header__summary {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--text-secondary);
+}
+
+.page-header__actions { flex-shrink: 0; }
+
+.page__content { container: content / inline-size; }
+
+.page__banner { padding: var(--space-4) var(--space-8) 0; }
+
+.page__body {
+  max-width: var(--content-max);
+  padding: var(--space-6) var(--space-8) var(--space-12);
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (max-width: 959px) {
+  /* The sidebar becomes House's TabBar along the bottom; the name goes. */
+  .app-nav {
+    inset: auto 0 0 0;
+    width: auto;
+    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    padding: 0 0 env(safe-area-inset-bottom);
+    flex-direction: row;
+    border-right: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .app-nav__brand { display: none; }
+  .app-nav__tabs { flex: 1; flex-direction: row; gap: 0; }
+  .app-nav__tab {
+    flex: 1;
+    height: var(--tabbar-h);
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1);
+    padding: 0;
+    border-radius: 0;
+    font-size: var(--text-xs);
+    line-height: var(--leading-xs);
+  }
+  .app-nav__tab:hover { background: transparent; }
+  .app-nav__tab[aria-current="page"] { background: transparent; }
+  .app-nav__tab .icon { width: var(--icon-md); height: var(--icon-md); }
+  .app-nav__count { display: none; }
+
+  .page {
+    margin-left: 0;
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 599px) {
+  .page-header {
+    padding: var(--space-3) var(--space-4);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title actions" "summary summary";
+    row-gap: 0;
+  }
+  .page-header__text { display: contents; }
+  .page-header__title { grid-area: title; }
+  .page-header__summary { grid-area: summary; }
+  .page-header__actions { grid-area: actions; }
+  .page__banner { padding: var(--space-3) var(--space-4) 0; }
+  .page__body { padding: var(--space-4) var(--space-4) var(--space-8); }
+}
+
+/* ---------- Filter bar (House: FilterBar), around list-controls ---------- */
+.filter-bar {
+  min-height: var(--filter-bar-h);
+  padding: var(--space-3) var(--space-8);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.filter-bar__aside { margin-left: auto; }
+
+@container content (max-width: 599px) {
+  .filter-bar { padding: var(--space-3) var(--space-4); }
+}
+
+/* ---------- Icon (House: Icon) ---------- */
+.icon {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  flex-shrink: 0;
+}
+
+.icon--spin { animation: icon-spin 0.9s linear infinite; }
+
+@keyframes icon-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .icon--spin { animation: none; }
+}
+
+/* ---------- Banner: notice and error-slot (House: Banner) ---------- */
+.banner {
+  min-height: calc(var(--space-8) + var(--space-2));
+  padding: calc(var(--space-2) + 2px) var(--space-3);
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--space-2) + 2px);
+  border: 1px solid;
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+}
+.banner > .icon { margin-top: 1px; }
+
+.banner--warning { background: var(--warning-tint); border-color: var(--warning-line); }
+.banner--warning > .icon { color: var(--warning); }
+.banner--error { background: var(--danger-tint); border-color: var(--danger-line); }
+.banner--error > .icon { color: var(--danger); }
+
+.banner__headline { color: var(--text-primary); }
+.banner__detail { color: var(--text-secondary); }
+
+/* ---------- Button (House: Button) ---------- */
+.button {
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--space-1) + 2px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--duration), border-color var(--duration), color var(--duration);
+}
+.button:hover { background: var(--bg-raised-hover); border-color: var(--border-hover); }
+
+.button--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.button--primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+.button--ghost { background: transparent; border-color: transparent; color: var(--text-secondary); }
+.button--ghost:hover { background: var(--bg-raised); border-color: transparent; color: var(--text-primary); }
+
+.button--disclosure {
+  height: var(--control-h-sm);
+  margin-left: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  gap: var(--space-1);
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-secondary);
+}
+.button--disclosure:hover { background: var(--bg-raised); border-color: transparent; color: var(--text-primary); }
+
+.button--busy,
+.button--busy:hover {
+  /* House's disabled look, but the label stays readable: it reports what
+     is happening. */
+  background: var(--disabled-fill);
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+@media (max-width: 959px) {
+  .button--disclosure { height: var(--touch-h); }
+  .button--icon-on-phone {
+    /* House IconButton, touch size: 44px. */
+    width: calc(var(--space-12) - var(--space-1));
+    height: calc(var(--space-12) - var(--space-1));
+    padding: 0;
+    border-radius: var(--radius-lg);
+  }
+  .button--icon-on-phone .button__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@container content (max-width: 599px) {
+  .filter-bar .button { height: var(--touch-h); }
+}
+
+/* ---------- Completion ---------- */
+.completion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) calc(var(--space-1) + 2px);
+  min-width: 0;
+}
+
+.completion__progress { display: contents; }
+
+.completion__none {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--text-secondary);
+}
+
+/* ---------- Empty state (House: EmptyState, Skeleton) ---------- */
+.empty-state {
+  padding: var(--space-12) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--space-2) + 2px);
+  text-align: center;
+}
+
+.empty-state__icon {
+  width: calc(var(--space-8) + var(--space-2));
+  height: calc(var(--space-8) + var(--space-2));
+  border-radius: var(--radius-full);
+  background: var(--bg-raised);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.empty-state__icon .icon { width: var(--icon-md); height: var(--icon-md); }
+
+.empty-state__headline {
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+  font-weight: var(--weight-medium);
+}
+
+.empty-state__line {
+  max-width: calc(30 * var(--space-4)); /* a readable measure: 480px */
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--text-secondary);
+}
+
+.empty-state__action { margin-top: var(--space-2); }
+
+.empty-state--loading { padding: var(--space-6) 0 0; }
+
+.empty-state__skeleton {
+  align-self: stretch;
+  margin-top: var(--space-4);
+  text-align: left;
+}
+
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border-row);
+}
+
+.skeleton-row__lines { flex: 1; display: grid; gap: var(--space-2); }
+
+.skeleton {
+  display: block;
+  background: linear-gradient(90deg, var(--skeleton) 0%, var(--skeleton-sheen) 45%, var(--skeleton) 90%);
+  background-size: 200% 100%;
+  border-radius: var(--radius-sm);
+  animation: skeleton-sheen 1.6s ease-in-out infinite;
+}
+.skeleton-row__poster { width: var(--poster-w); height: var(--poster-h); flex-shrink: 0; }
+.skeleton-row__title { width: 40%; height: var(--space-4); }
+.skeleton-row__meta { width: 24%; height: var(--space-3); }
+
+@keyframes skeleton-sheen {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+/* ---------- List controls (search + sort select, in the filter bar) ---------- */
+.list-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@container content (max-width: 599px) {
+  /* Search takes a row of its own; the sort select and "Expand all"
+     share the next. */
+  .list-controls { display: contents; }
+}
+
+/* ---------- List head (House: DataTable header) and the media list grid ---------- */
+/* The list head, rows and season rows share one grid. Size: room for
+   "1,234.5 GB"; year: "2024"; added: "14 Feb 2024". */
+.results {
+  --cols: var(--poster-w) minmax(0, 1fr) calc(5.5 * var(--space-4)) minmax(0, 1.25fr);
+  --areas: "poster main size completion";
+}
+
+@container content (min-width: 840px) {
+  .results {
+    --cols: var(--poster-w) minmax(0, 1fr) calc(3 * var(--space-4)) calc(6 * var(--space-4)) calc(5.5 * var(--space-4)) minmax(0, 1.25fr);
+    --areas: "poster main year added size completion";
+  }
+}
+
+.list-head {
+  min-height: var(--header-row-h);
+  padding: 0 var(--space-4);
+  display: grid;
+  grid-template-columns: var(--cols);
+  grid-template-areas: var(--areas);
+  align-items: center;
+  column-gap: var(--space-4);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-bottom-color: var(--border-subtle);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+}
+
+.list-head__sort {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--control-h-sm);
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.list-head__sort:hover { color: var(--text-primary); }
+.list-head__sort--active { color: var(--text-primary); }
+.list-head__sort--active .icon { width: var(--space-3); height: var(--space-3); color: var(--accent); }
+
+.list-head__sort--title { grid-area: main; }
+.list-head__sort--year { grid-area: year; justify-self: end; }
+.list-head__sort--added { grid-area: added; justify-self: end; }
+.list-head__sort--size { grid-area: size; justify-self: end; }
+.list-head__completion { grid-area: completion; }
+
+@container content (max-width: 839px) {
+  .list-head__sort--year, .list-head__sort--added { display: none; }
+}
+
+@container content (max-width: 599px) {
+  .list-head { display: none; }
+}
+
+/* ---------- Media row: movie-row, series-row, season-row ---------- */
+.media-list {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.media-row,
+.season-row {
+  padding: var(--space-3) var(--space-4);
+  display: grid;
+  grid-template-columns: var(--cols);
+  grid-template-areas: var(--areas);
+  align-items: center;
+  column-gap: var(--space-4);
+}
+
+.media-list > li + li { border-top: 1px solid var(--border-row); }
+
+.media-row > .poster { grid-area: poster; }
+.media-row__main { grid-area: main; min-width: 0; display: grid; gap: 2px; justify-items: start; }
+
+.media-row__title {
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.media-row__meta {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--text-secondary);
+}
+.media-row__meta > span + span::before { content: " · "; }
+
+.media-row__col {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--text-secondary);
+  text-align: right;
+  white-space: nowrap;
+}
+.media-row__col--year { grid-area: year; }
+.media-row__col--added { grid-area: added; }
+
+.media-row__size { grid-area: size; text-align: right; }
+.media-row__completion { grid-area: completion; min-width: 0; }
+
+@container content (max-width: 839px) {
+  .media-row__col { display: none; }
+}
+
+@container content (min-width: 840px) {
+  /* The year and date added have columns of their own. */
+  .media-row__year, .media-row__added { display: none; }
+  .media-row__meta > .series-row__counts::before { content: none; }
+}
+
+@container content (max-width: 599px) {
+  .results {
+    --cols: var(--poster-w-sm) minmax(0, 1fr) auto;
+    --areas: "poster main size" "poster completion completion";
+  }
+  .media-list { border-radius: var(--radius-lg); border-top: 1px solid var(--border-subtle); }
+  .media-row, .season-row {
+    align-items: start;
+    row-gap: var(--space-2);
+    padding: var(--space-3);
+    column-gap: var(--space-3);
+  }
+  .media-row__size { padding-top: 2px; }
+}
+
+/* season-row: under its series, on the same grid with no poster. */
+.series-row__toggle { margin-top: 2px; }
+
+.series-row__seasons {
+  margin: 0 var(--space-4) var(--space-3);
+  border-top: 1px solid var(--border-row);
+}
+
+.season-row {
+  padding-left: 0;
+  padding-right: 0;
+  grid-template-areas: var(--areas);
+}
+.season-row + .season-row { border-top: 1px solid var(--border-row); }
+
+.season-row__name {
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+  font-weight: var(--weight-medium);
+}
+
+@container content (max-width: 599px) {
+  .series-row__seasons { margin: 0 var(--space-3) var(--space-3); }
+  .season-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "main size" "completion completion";
+    padding: var(--space-3) 0;
+  }
+}
+
+/* ---------- Password form ---------- */
+.password-form { display: grid; gap: var(--space-4); }
+
+.password-form__field { display: grid; gap: calc(var(--space-1) + 2px); }
+
+.password-form__label {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  font-weight: var(--weight-medium);
+}
+
+.password-form__input {
+  height: var(--control-h);
+  width: 100%;
+  padding: 0 calc(var(--space-2) + 2px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--field);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+.password-form__input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-glow); }
+.password-form__input[aria-invalid="true"] { border-color: var(--danger); }
+
+.password-form__error {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-1) + 2px);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--danger);
+}
+.password-form__error .icon { width: var(--space-3); height: var(--space-3); }
+
+.password-form .button { width: 100%; }
+
+@media (max-width: 599px) {
+  .password-form__input { height: var(--touch-h); font-size: var(--text-md); }
+  .password-form .button { height: var(--touch-h); border-radius: var(--radius-lg); }
+}
+
+/* password-page: a centred card (House: Card). */
+.password-page {
+  min-height: 100dvh;
+  padding: var(--space-6) var(--space-4);
+  display: grid;
+  place-items: center;
+}
+
+.password-page__panel {
+  width: 100%;
+  max-width: calc(25 * var(--space-4)); /* House's small dialog: 400px */
+  padding: var(--space-6);
+  display: grid;
+  gap: var(--space-2);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.password-page__brand {
+  margin-bottom: var(--space-4);
+  font-size: var(--text-md);
+  line-height: var(--leading-md);
+  font-weight: var(--weight-strong);
+  letter-spacing: -0.01em;
+}
+
+.password-page__title {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: var(--weight-strong);
+}
+
+.password-page__text {
+  margin-bottom: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--text-secondary);
+}
+
+/* ---------- Poster: the artwork slot, 2:3 ---------- */
+.poster {
+  width: var(--poster-w);
+  height: var(--poster-h);
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  overflow: hidden;
+}
+
+.poster__image { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.poster--missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px dashed var(--border-hover);
+  color: var(--text-secondary);
+}
+.poster--missing .icon { width: var(--icon-md); height: var(--icon-md); }
+
+.poster--placeholder { display: flex; align-items: flex-end; padding: var(--space-2); }
+
+.poster__initial {
+  font-size: var(--text-lg);
+  line-height: var(--leading-lg);
+  font-weight: var(--weight-strong);
+  color: var(--text-secondary);
+}
+
+@container content (max-width: 599px) {
+  .poster { width: var(--poster-w-sm); height: var(--poster-h-sm); }
+  .skeleton-row__poster { width: var(--poster-w-sm); height: var(--poster-h-sm); }
+}
+
+/* ---------- Refresh control ---------- */
+.refresh-control {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.refresh-control__updated {
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* ---------- Search (House: SearchInput) ---------- */
+.search {
+  position: relative;
+  flex: 0 1 calc(20 * var(--space-4)); /* 320px, then shrinks */
+  min-width: calc(10 * var(--space-4));
+  display: flex;
+  align-items: center;
+}
+
+.search > .icon {
+  position: absolute;
+  left: calc(var(--space-2) + 2px);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.search__input {
+  width: 100%;
+  height: var(--control-h);
+  padding: 0 var(--space-8) 0 calc(var(--space-8) + 2px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--field);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search__input::placeholder { color: var(--text-muted); }
+.search__input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-glow); }
+.search__input::-webkit-search-cancel-button,
+.search__input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+
+.search__clear {
+  position: absolute;
+  right: var(--space-1);
+  width: calc(var(--space-6) + var(--space-1));
+  height: calc(var(--space-6) + var(--space-1));
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.search__clear:hover { color: var(--text-primary); background: var(--bg-raised); }
+.search__input:placeholder-shown ~ .search__clear { display: none; }
+
+@container content (max-width: 599px) {
+  .search { flex: 1 1 100%; }
+  .search__input { height: var(--touch-h); font-size: var(--text-md); }
+  .search__clear { width: calc(var(--space-8) + var(--space-2)); height: calc(var(--space-8) + var(--space-2)); }
+}
+
+/* ---------- Size ---------- */
+.size {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: var(--space-1);
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.size__unit { color: var(--text-secondary); }
+.size--unknown { color: var(--text-secondary); }
+.size__note {
+  flex-basis: 100%;
+  text-align: right;
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--text-secondary);
+}
+
+@container content (max-width: 599px) {
+}
+
+/* ---------- Sort control (House: Select, native) ---------- */
+.sort-control { display: flex; align-items: center; gap: var(--space-2); }
+
+@container content (min-width: 840px) {
+  /* The list head sorts by every key, so the select steps aside. */
+  .sort-control { display: none; }
+}
+
+.sort-control__label {
+  font-size: var(--text-sm);
+  line-height: var(--leading-sm);
+  color: var(--text-secondary);
+}
+
+.sort-control__field { position: relative; display: inline-flex; align-items: center; }
+.sort-control__field > .icon {
+  position: absolute;
+  right: calc(var(--space-2) + 2px);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.sort-control__select {
+  height: var(--control-h);
+  padding: 0 var(--space-8) 0 calc(var(--space-2) + 2px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--field);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+.sort-control__select:hover { border-color: var(--border-hover); }
+
+@container content (max-width: 599px) {
+  .sort-control { flex: 1 1 auto; }
+  .sort-control__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .sort-control__field { flex: 1; }
+  .sort-control__select { width: 100%; height: var(--touch-h); font-size: var(--text-md); }
+}
+
+/* ---------- User group ---------- */
+/* Under five users the tags join the completion row (display: contents);
+   collapsed, the group is one item there, and takes the whole row open. */
+.user-group__tags { display: contents; }
+
+.user-group { min-width: 0; }
+.user-group[open] { flex-basis: 100%; }
+.user-group[open] .user-group__tags {
+  margin-top: calc(var(--space-1) + 2px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) calc(var(--space-1) + 2px);
+}
+
+.user-group__summary {
+  /* House Tag as a button: 24px. */
+  width: max-content;
+  height: var(--space-6);
+  padding: 0 calc(var(--space-1) + 2px) 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space-1) + 2px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--bg-raised);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  list-style: none;
+  cursor: pointer;
+}
+.user-group__summary::-webkit-details-marker { display: none; }
+.user-group__summary:hover { border-color: var(--border-hover); }
+.user-group__summary .icon { width: var(--space-3); height: var(--space-3); color: var(--text-secondary); transition: transform var(--duration); }
+.user-group[open] .user-group__summary .icon { transform: rotate(180deg); }
+
+.user-group__stack { display: inline-flex; }
+.user-group__stack .user-dot { box-shadow: 0 0 0 2px var(--bg-raised); }
+.user-group__stack .user-dot + .user-dot { margin-left: -2px; }
+
+/* ---------- User tag (House: Tag, with a series colour) ---------- */
+.user-tag {
+  height: calc(var(--space-5) + 2px);
+  padding: 0 var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space-1) + 2px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  background: var(--bg-raised);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.user-tag__count { color: var(--text-secondary); }
+
+.user-dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  flex-shrink: 0;
+  display: inline-block;
+  border-radius: var(--radius-full);
+  background: var(--hue);
+}
+
+/* In progress: a ring, so status never rests on colour alone. */
+.user-tag--progress .user-dot { background: transparent; box-shadow: inset 0 0 0 2px var(--hue); }
+
+.user-dot--hue-1 { --hue: var(--series-1); }
+.user-dot--hue-2 { --hue: var(--series-2); }
+.user-dot--hue-3 { --hue: var(--series-3); }
+.user-dot--hue-4 { --hue: var(--series-4); }
+.user-dot--hue-5 { --hue: var(--series-5); }
+.user-dot--hue-6 { --hue: var(--series-6); }
+.user-dot--hue-7 { --hue: var(--series-7); }
+.user-dot--hue-8 { --hue: var(--series-8); }
+.user-dot--hue-9 { --hue: var(--series-other); }

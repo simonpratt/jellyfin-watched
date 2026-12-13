@@ -1,0 +1,11 @@
+{{/* list-head: the column labels above a list (House: DataTable header),
+     on the same grid as the rows. Every label but completion is a link that
+     sorts the list by it, or reverses the order when it already does; the
+     current one is brighter, with an arrow for its direction. Hidden on a
+     phone, where the sort select does the job. With htmx a click swaps
+     #results like the list-controls form does, and pushes the new URL.
+     Takes a ListHead. */}}
+{{define "list-head"}}<div class="list-head">
+{{- range .Columns}}<a id="{{.ID}}" class="list-head__sort list-head__sort--{{.Key}}{{if .Active}} list-head__sort--active{{end}}" href="{{.Href}}" title="{{.Hint}}" hx-get="{{.Href}}" hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-select-oob="{{$.SelectOOB}}" hx-push-url="true">{{.Label}}{{if .Active}}{{if .Desc}}{{template "icon" "arrow-down"}}{{else}}{{template "icon" "arrow-up"}}{{end}}<span class="visually-hidden">, {{.Sorted}}</span>{{end}}</a>{{end}}
+<span class="list-head__completion">{{.Completion}}</span>
+</div>{{end}}

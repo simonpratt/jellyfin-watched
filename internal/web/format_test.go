@@ -21,12 +21,12 @@ func TestFormatCount(t *testing.T) {
 	}
 }
 
-func TestFormatAdded(t *testing.T) {
-	if got := formatAdded(time.Date(2025, 6, 3, 1, 0, 0, 0, time.UTC)); got != "Added 3 Jun 2025" {
-		t.Errorf("formatAdded = %q", got)
+func TestFormatDate(t *testing.T) {
+	if got := formatDate(time.Date(2025, 6, 3, 1, 0, 0, 0, time.UTC)); got != "3 Jun 2025" {
+		t.Errorf("formatDate = %q", got)
 	}
-	if got := formatAdded(time.Time{}); got != "" {
-		t.Errorf("formatAdded(zero) = %q, want empty", got)
+	if got := formatDate(time.Time{}); got != "" {
+		t.Errorf("formatDate(zero) = %q, want empty", got)
 	}
 }
 
@@ -71,25 +71,6 @@ func TestFormatSizeUsesBinaryUnitsAndOneDecimal(t *testing.T) {
 		v, u := formatSize(c.bytes)
 		if v != c.value || u != c.unit {
 			t.Errorf("formatSize(%d) = %q %q, want %q %q", c.bytes, v, u, c.value, c.unit)
-		}
-	}
-}
-
-func TestUserCode(t *testing.T) {
-	for name, want := range map[string]string{
-		"Sam":                   "SA",
-		"sally":                 "SA",
-		"Anastasia Kowalczyk":   "AK",
-		"mary jane watson":      "MW",
-		"H":                     "H",
-		"home-tv":               "HO",
-		"  Priya  ":             "PR",
-		"Élodie":                "ÉL",
-		"Christopher-Alexander": "CH",
-		"":                      "",
-	} {
-		if got := userCode(name); got != want {
-			t.Errorf("userCode(%q) = %q, want %q", name, got, want)
 		}
 	}
 }

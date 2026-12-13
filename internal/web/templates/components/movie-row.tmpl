@@ -1,13 +1,16 @@
-{{/* movie-row: one movie in the Movies list. Takes a MovieRow. */}}
-{{define "movie-row"}}<li class="movie-row">
+{{/* movie-row: one movie in the Movies list (House: MediaRow). Its poster
+     leads; then the title over the year and date added (which have columns
+     of their own on a wide screen), the size, and who completed it. Takes a
+     MovieRow. */}}
+{{define "movie-row"}}<li class="media-row movie-row">
 {{template "poster" .Poster}}
-<div class="movie-row__main">
-<h2 class="movie-row__title">{{.Title}}</h2>
-{{if or .Year .Added}}<p class="movie-row__meta">{{if .Year}}<span class="movie-row__year">{{.Year}}</span>{{end}}{{if .Added}}<span class="movie-row__added">{{.Added}}</span>{{end}}</p>{{end}}
+<div class="media-row__main">
+<h2 class="media-row__title movie-row__title">{{.Title}}</h2>
+{{if or .Year .Added}}<p class="media-row__meta">{{if .Year}}<span class="media-row__year">{{.Year}}</span>{{end}}{{if .Added}}<span class="media-row__added">Added {{.Added}}</span>{{end}}</p>{{end}}
 </div>
-<div class="movie-row__facts">
-<div class="movie-row__size">{{template "size" .Size}}</div>
-<div class="movie-row__completion">{{template "completion" .Completion}}</div>
-</div>
+<div class="media-row__col media-row__col--year" aria-hidden="true">{{.Year}}</div>
+<div class="media-row__col media-row__col--added" aria-hidden="true">{{.Added}}</div>
+<div class="media-row__size">{{template "size" .Size}}</div>
+<div class="media-row__completion">{{template "completion" .Completion}}</div>
 </li>
 {{end}}

@@ -161,7 +161,7 @@ func TestPagesCarryHiddenErrorSlot(t *testing.T) {
 	h := newTestHandler(t, stubSnapshots{ok: true})
 	for _, path := range []string{"/movies", "/tv"} {
 		body := get(t, h, path).Body.String()
-		if !strings.Contains(body, `<div id="error-slot" hidden>`) {
+		if !strings.Contains(body, `<div id="error-slot" class="page__banner" hidden>`) {
 			t.Errorf("GET %s: no hidden error slot", path)
 		}
 	}
@@ -177,14 +177,17 @@ func TestMovieRowShowsYearAndAddedDate(t *testing.T) {
 	}}})
 	body := get(t, h, "/movies").Body.String()
 	for _, want := range []string{
-		`<span class="movie-row__year">1968</span>`,
-		`<span class="movie-row__added">Added 14 Feb 2024</span>`,
+		`<span class="media-row__year">1968</span>`,
+		`<span class="media-row__added">Added 14 Feb 2024</span>`,
+		// The same facts in columns of their own on a wide screen.
+		`<div class="media-row__col media-row__col--year" aria-hidden="true">1968</div>`,
+		`<div class="media-row__col media-row__col--added" aria-hidden="true">14 Feb 2024</div>`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page missing %s", want)
 		}
 	}
-	if strings.Count(body, "movie-row__added") != 1 {
+	if strings.Count(body, `<span class="media-row__added">`) != 1 {
 		t.Error("a movie with no added date still shows an added date")
 	}
 	// Neither movie has a poster in Jellyfin, so both show the missing one.
@@ -193,19 +196,20 @@ func TestMovieRowShowsYearAndAddedDate(t *testing.T) {
 	}
 }
 
-func TestHeaderHasMarkNameTabsAndRefreshSlot(t *testing.T) {
+func TestShellHasNameTabsTitleAndRefreshSlot(t *testing.T) {
 	movies := make([]library.Movie, 1284)
 	h := newTestHandler(t, stubSnapshots{ok: true, snap: library.Snapshot{Movies: movies, Series: make([]library.Series, 212)}})
 	body := get(t, h, "/movies").Body.String()
 	for _, want := range []string{
-		`class="app-header__mark"`,
-		`>Jellyfin-watched<`,
-		`<nav id="app-tabs" class="app-header__tabs" aria-label="Library">`,
-		`<a class="app-header__tab" href="/movies" aria-current="page">Movies <span class="app-header__count">1,284</span></a>`,
-		`<a class="app-header__tab" href="/tv">TV shows <span class="app-header__count">212</span></a>`,
-		`class="app-header__actions"`,
-		`<h1 class="page-head__title">Movies</h1>`,
-		`<p id="page-summary" class="page-head__summary">1,284 movies</p>`,
+		`<a class="app-nav__brand" href="/movies">Jellyfin-watched</a>`,
+		`<nav id="app-tabs" class="app-nav__tabs" aria-label="Library">`,
+		`<span class="app-nav__label">Movies</span> <span class="app-nav__count">1,284</span></a>`,
+		`<a class="app-nav__tab" href="/movies" aria-current="page"><svg class="icon"`,
+		`<span class="app-nav__label">TV shows</span> <span class="app-nav__count">212</span></a>`,
+		`<a class="app-nav__tab" href="/tv"><svg class="icon"`,
+		`class="page-header__actions"`,
+		`<h1 class="page-header__title">Movies</h1>`,
+		`<p id="page-summary" class="page-header__summary">1,284 movies</p>`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page missing %s", want)
@@ -215,7 +219,7 @@ func TestHeaderHasMarkNameTabsAndRefreshSlot(t *testing.T) {
 
 func TestMovieCountHiddenBeforeFirstLoad(t *testing.T) {
 	body := get(t, newTestHandler(t, stubSnapshots{}), "/movies").Body.String()
-	if strings.Contains(body, "app-header__count") {
+	if strings.Contains(body, "app-nav__count") {
 		t.Error("tab shows a count before the library has loaded")
 	}
 }
@@ -228,8 +232,9 @@ func TestTVShowsPageShell(t *testing.T) {
 	body := rec.Body.String()
 	for _, want := range []string{
 		`<title>TV shows · Jellyfin-watched</title>`,
-		`<a class="app-header__tab" href="/tv" aria-current="page">TV shows <span class="app-header__count">0</span></a>`,
-		`<h1 class="page-head__title">TV shows</h1>`,
+		`<a class="app-nav__tab" href="/tv" aria-current="page"><svg class="icon"`,
+		`<span class="app-nav__label">TV shows</span> <span class="app-nav__count">0</span></a>`,
+		`<h1 class="page-header__title">TV shows</h1>`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page missing %s", want)
@@ -264,7 +269,7 @@ func TestFontsEmbeddedWithLicence(t *testing.T) {
 	for _, m := range regexp.MustCompile(`font-family: "([^"]+)";`).FindAllStringSubmatch(css, -1) {
 		families[m[1]] = true
 	}
-	if !families["Instrument Sans"] || !families["IBM Plex Mono"] {
+	if len(families) != 1 || !families["IBM Plex Sans"] {
 		t.Errorf("@font-face families = %v", families)
 	}
 	if len(urls) < 2 {
@@ -276,14 +281,14 @@ func TestFontsEmbeddedWithLicence(t *testing.T) {
 			t.Errorf("font %s: status %d, not woff2", m[1], rec.Code)
 		}
 	}
-	for _, lic := range []string{"OFL-InstrumentSans.txt", "OFL-IBMPlexMono.txt"} {
+	for _, lic := range []string{"OFL-IBMPlexSans.txt"} {
 		if body := get(t, h, "/static/fonts/"+lic).Body.String(); !strings.Contains(body, "SIL Open Font License, Version 1.1") {
 			t.Errorf("%s missing or not the OFL", lic)
 		}
 	}
 	// The system stacks stay as the fallback.
 	tokens := get(t, h, "/static/css/tokens.css").Body.String()
-	if !strings.Contains(tokens, `--font-sans: "Instrument Sans", ui-sans-serif, system-ui`) {
+	if !strings.Contains(tokens, `--font-sans: "IBM Plex Sans", system-ui`) {
 		t.Error("tokens.css lost the system font fallback")
 	}
 }
@@ -305,16 +310,16 @@ func TestMovieRowsShowSizeAndWhoCompleted(t *testing.T) {
 		`<span class="size__value">14.6</span> <span class="size__unit">GB</span>`,
 		`<span class="size__value">80.0</span> <span class="size__unit">GB</span>`,
 		`<span class="size size--unknown">Unknown</span>`,
-		// Tags carry the name and a two-letter code, so colour is never the
-		// only way to tell users apart; hues follow /Users order.
-		`<span class="user-code user-code--hue-2" aria-hidden="true">AK</span><span class="user-tag__name">Anastasia Kowalczyk</span>`,
-		`<span class="user-code user-code--hue-3" aria-hidden="true">H</span><span class="user-tag__name">H</span>`,
-		`<span class="user-code user-code--hue-1" aria-hidden="true">SA</span><span class="user-tag__name">sally</span>`,
+		// Tags carry the name, so colour is never the only way to tell
+		// users apart; hues follow /Users order.
+		`<span class="user-dot user-dot--hue-2" aria-hidden="true"></span><span class="user-tag__name">Anastasia Kowalczyk</span>`,
+		`<span class="user-dot user-dot--hue-3" aria-hidden="true"></span><span class="user-tag__name">H</span>`,
+		`<span class="user-dot user-dot--hue-1" aria-hidden="true"></span><span class="user-tag__name">sally</span>`,
 		`<p class="completion__none">Not completed by anyone</p>`,
 		// Five or more users collapse into an expandable group.
 		`<details class="user-group">`,
 		`All <span class="user-group__count">6</span> users`,
-		`<span class="list-head__size">Size</span>`,
+		`>Size</a>`,
 		`<span class="list-head__completion">Completed by</span>`,
 	} {
 		if !strings.Contains(body, want) {
@@ -328,7 +333,7 @@ func TestMovieRowsShowSizeAndWhoCompleted(t *testing.T) {
 		t.Error("an unknown size rendered as a number")
 	}
 	// The same user has the same tag everywhere.
-	if n := strings.Count(body, `<span class="user-code user-code--hue-1" aria-hidden="true">SA</span><span class="user-tag__name">sally</span>`); n != 2 {
+	if n := strings.Count(body, `<span class="user-dot user-dot--hue-1" aria-hidden="true"></span><span class="user-tag__name">sally</span>`); n != 2 {
 		t.Errorf("sally's tag appears %d times, want 2", n)
 	}
 }
@@ -346,12 +351,12 @@ func TestMovieRowsAreStyledTheSameWhateverTheirData(t *testing.T) {
 	rows := regexp.MustCompile(`<li class="([^"]*)"`).FindAllStringSubmatch(body, -1)
 	var rowClasses []string
 	for _, m := range rows {
-		if strings.HasPrefix(m[1], "movie-row") {
+		if strings.Contains(m[1], "movie-row") {
 			rowClasses = append(rowClasses, m[1])
 		}
 	}
-	if len(rowClasses) != 2 || rowClasses[0] != "movie-row" || rowClasses[1] != "movie-row" {
-		t.Errorf("row classes = %v, want two plain movie-row", rowClasses)
+	if len(rowClasses) != 2 || rowClasses[0] != "media-row movie-row" || rowClasses[1] != "media-row movie-row" {
+		t.Errorf("row classes = %v, want two plain media-row movie-row", rowClasses)
 	}
 	sizes := regexp.MustCompile(`<span class="(size[^"]*)"`).FindAllStringSubmatch(body, -1)
 	for _, m := range sizes {
@@ -366,11 +371,11 @@ var posterSnap = stubSnapshots{ok: true, snap: library.Snapshot{Movies: []librar
 	{ID: "b2", Title: "Columbus"},
 }}}
 
-// Rows with a poster get a lazy <img> in the fixed 48×72 slot, pointing at
+// Rows with a poster get a lazy <img> in the fixed 64×96 slot, pointing at
 // the dashboard (never at Jellyfin), with the title as alt text.
 func TestMovieRowPosterImage(t *testing.T) {
 	body := get(t, newTestHandler(t, posterSnap), "/movies").Body.String()
-	want := `<div class="poster"><img class="poster__image" src="/posters/a1/t1" alt="Dr. Strangelove or: How I Learned to Stop Worrying &amp; Love the Bomb" width="48" height="72" loading="lazy" decoding="async"></div>`
+	want := `<div class="poster"><img class="poster__image" src="/posters/a1/t1" alt="Dr. Strangelove or: How I Learned to Stop Worrying &amp; Love the Bomb" width="64" height="96" loading="lazy" decoding="async"></div>`
 	if !strings.Contains(body, want) {
 		t.Errorf("page missing %s", want)
 	}

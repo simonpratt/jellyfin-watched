@@ -10,10 +10,11 @@ Before building significant new behaviour or a new feature, run the `/domain-mod
 
 - `REQUIREMENTS.md`: functional and technical requirements, with the exact completion and size rules in §3 Definitions.
 - Linear tickets: what to build. A ticket's acceptance criteria are its definition of done.
-- `DESIGN.md`: the design brief. The app is dark only, so skip the brief's light-theme requirements.
-- `designs/`: the designer's mockups (`*.png`, dark, @2x) and `tokens.css`. The mockups call the app "Spool"; its name is now "Jellyfin-watched". Read the PNG for any screen or component you touch before writing markup; `Components@2x.png` and `States@2x.png` cover the variants and states.
+- **House** (claude.ai artifact `https://claude.ai/artifact/TaVAgv7rouVyC8f4F4y1Mk`, the user's design system): colour, type, spacing, components, icons and copy rules. Read its `project/README.md` and `project/tokens.json` before UI work. Anything this app needs that House lacks is added to House as well.
+- `DESIGN.md`: the design brief: what the screens show, and §3's neutrality. The app is dark only, so skip the brief's light-theme requirements.
+- `designs/`: this app's screens in House (`*.png`, dark, @2x), `tokens.css`, and the changelog in `designs/README.md`. The same screens are on the "jellyfin-watched" design canvas in claude.ai. Read the PNG for any screen or component you touch before writing markup; `Components@2x.png` and `States@2x.png` cover the variants and states.
 
-When they disagree, `CONTEXT.md` wins on terms, the ticket wins on behaviour, `designs/` wins on layout, colour and copy, and `REQUIREMENTS.md` wins everything else. Mention each disagreement you resolve in the ticket or the commit message.
+When they disagree, `CONTEXT.md` wins on terms, the ticket wins on behaviour, `designs/` wins on layout and House on colour, type and copy, and `REQUIREMENTS.md` wins everything else. Mention each disagreement you resolve in the ticket or the commit message.
 
 ## Tickets
 
@@ -44,16 +45,20 @@ Jellyfin API behaviour confirmed against the real server (version 12.1.0) is rec
 
 Follow the `homelab-frontend` skill (htmx branch). In this repo the templates are `html/template`, not templ: each component is one `{{define "name"}}` block in `internal/web/templates/components/`, one file each, taking one view-model struct from `internal/web/views.go`, called as `{{template "user-tag" .User}}`. `internal/web/static/css/components.css` has one commented section per component, in the same order, and the gallery test stands in for the catalogue page.
 
-- **Class names** are prefixed with the component name: `.user-tag`, `.user-tag__code`, `.user-tag--progress`.
+- **Class names** are prefixed with the component name: `.user-tag`, `.user-tag__name`, `.user-tag--progress`.
 - **Untokened sizes:** a size the design gives no token for is a `calc()` of space tokens (e.g. `calc(6 * var(--space-12))`), with a comment saying why. A test fails on raw hex outside `tokens.css`.
 - **View state** is `q`, `sort`, `dir`, and on TV `seasons` plus the series shown (`show`) or, under `seasons=all`, hidden (`hide`). Build URLs with `viewURL`, so they survive the page's self-reload after a refresh (`#app` in `layout.tmpl`).
-- **Tokens:** `internal/web/static/css/tokens.css` is `designs/tokens.css` with `color-scheme: dark` set and the `@media (prefers-color-scheme: light)` block deleted. When the designer updates `designs/tokens.css`, re-copy it with the same two changes. A test fails if the copy drifts or anything else uses `prefers-color-scheme`.
-- **User identity:** each user gets hue `--user-1`…`--user-10`, in Jellyfin's `/Users` order, wrapping after 10, and a two-letter mono code: the first two letters of a one-word name, or initials for a multi-word one. The code tells users apart; the hue only speeds scanning. The server has 6 users with distinct codes, so code collisions need no handling.
-- **Accent** is for interaction only (focus, the selected tab or sort, the primary button, the loading hairline). Data stays neutral: nothing is green, red or amber.
-- **Numbers** are all in the mono font, including sizes, years, counts and "x / y".
+- **Tokens:** `designs/tokens.css` is House's `tokens.json` as CSS variables (dark only), plus the app's additions marked "app", which are also in House. `internal/web/static/css/tokens.css` is an exact copy; a test fails if it drifts or anything uses `prefers-color-scheme`.
+- **Layout:** a sidebar from 960px, a bottom tab bar below it. Lists answer to the content's width (container `content`): stacked rows under 600px, year and date added columns from 840px.
+- **Artwork leads:** every movie and series row starts with its poster, 64×96 (48×72 on a phone). Never compact the library into a table.
+- **Sorting:** the list head's labels are links that sort (a second click reverses); a native select (`set-order`) sorts where the head can't show every key.
+- **User identity:** each user is a House `Tag`: a dot in `--series-1`…`--series-8`, in Jellyfin's `/Users` order, then `--series-other` for everyone past the eighth, and their name. In progress, the dot is a ring and "x / y" follows. The name tells users apart; the colour only speeds scanning.
+- **Accent** is for interaction only (focus, the current tab and sort, the primary button). Data stays neutral: nothing about an item is green, red or amber. `--warning` and `--danger` speak only about the app's own state (a failed refresh or request, a wrong password).
+- **Numbers** use Plex Sans tabular figures and right-align in columns.
+- **Icons** are Lucide outline, drawn by the `icon` component.
 - **Depth** comes from the surface tokens and hairlines; the app has no shadows.
-- **Failed htmx requests** show in the layout's `error-slot` component (notice style), filled and cleared by `internal/web/static/app.js`, the one place for client glue.
-- **Reduced motion** sets `--duration: 0ms`. The loading hairline and the refresh arc stay still.
+- **Failed htmx requests** show in the layout's `error-slot` component (error banner), filled and cleared by `internal/web/static/app.js`, the one place for client glue.
+- **Reduced motion** sets `--duration: 0ms`; the skeleton shimmer and the refresh spinner stay still.
 
 ## Done means
 

@@ -42,13 +42,13 @@ func formatCount(n int, singular, plural string) string {
 	return formatNumber(n) + " " + plural
 }
 
-// formatAdded renders the date an item was added: "Added 14 Feb 2024", or ""
-// when unknown.
-func formatAdded(t time.Time) string {
+// formatDate renders a date as tables show it, "14 Feb 2024", or "" when
+// unknown.
+func formatDate(t time.Time) string {
 	if t.IsZero() {
 		return ""
 	}
-	return "Added " + t.Format("2 Jan 2006")
+	return t.Format("2 Jan 2006")
 }
 
 // posterInitial is the character shown on a placeholder poster: the first
@@ -87,28 +87,6 @@ func formatSize(bytes int64) (value, unit string) {
 		i++
 	}
 	return strconv.FormatFloat(v, 'f', 1, 64), sizeUnits[i]
-}
-
-// userCode is a user's two-letter code: the first two letters of a one-word
-// name ("Sam" → "SA"), or the initials of the first and last words of a
-// longer one ("Anastasia Kowalczyk" → "AK"). A one-letter name gives one
-// letter. Only spaces separate words, so "home-tv" is "HO".
-func userCode(name string) string {
-	words := strings.Fields(name)
-	switch len(words) {
-	case 0:
-		return ""
-	case 1:
-		r := []rune(words[0])
-		if len(r) > 2 {
-			r = r[:2]
-		}
-		return strings.ToUpper(string(r))
-	default:
-		first := []rune(words[0])[0]
-		last := []rune(words[len(words)-1])[0]
-		return strings.ToUpper(string([]rune{first, last}))
-	}
 }
 
 // formatAgo renders how long ago something happened, rounded down: "less

@@ -15,7 +15,7 @@ The one person who uses the dashboard to look through the library.
 _Avoid_: user (that is a Jellyfin user), owner, admin user
 
 **User tag**:
-The mark that stands for a user wherever they appear: a two-letter code and a hue. The code tells users apart; the hue only speeds scanning.
+The mark that stands for a user wherever they appear: their name after a dot in their colour, the dot a ring while they are in progress. The name tells users apart; the colour only speeds scanning.
 _Avoid_: avatar, badge, chip
 
 ### The library

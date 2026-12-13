@@ -60,21 +60,22 @@ func TestTVPageListsSeriesAndSeasons(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, want := range []string{
-		`<a class="app-header__tab" href="/tv" aria-current="page">TV shows <span class="app-header__count">5</span></a>`,
+		`<span class="app-nav__label">TV shows</span> <span class="app-nav__count">5</span></a>`,
 		// 2 + 1 + 35 + 2 seasons; 89 + 2 + 350 + 38 GiB.
-		`<p id="page-summary" class="page-head__summary">5 series · 40 seasons · 479.0 GB on disk</p>`,
+		`<p id="page-summary" class="page-header__summary">5 series · 40 seasons · 479.0 GB on disk</p>`,
 		`<span class="list-head__completion">Completed by · In progress</span>`,
-		`<h2 class="series-row__title">Andor</h2>`,
-		`<span class="series-row__year">2022</span>`,
+		`<h2 class="media-row__title series-row__title">Andor</h2>`,
+		`<span class="media-row__year">2022</span>`,
+		`<div class="media-row__col media-row__col--year" aria-hidden="true">2022</div>`,
 		`<span class="series-row__counts">2 seasons · 212 episodes</span>`,
 		`<span class="size__value">89.0</span> <span class="size__unit">GB</span>`,
 		`<img class="poster__image" src="/posters/andor/pt" alt="Andor"`,
 		`<h3 class="season-row__name">Season 1</h3>`,
-		`<span class="season-row__episodes">12 episodes</span>`,
+		`<h3 class="season-row__name">Season 1</h3><p class="media-row__meta">12 episodes</p>`,
 		`<span class="size__value">44.0</span> <span class="size__unit">GB</span>`,
-		// In progress: the user's tag with "x / y" and a bar.
+		// In progress: the user's tag with a ring and "x / y".
 		`<span class="user-tag user-tag--progress">`,
-		`<span class="user-tag__count" aria-hidden="true">9 / 12</span><span class="user-tag__sr">9 of 12 episodes played</span>`,
+		`<span class="user-tag__count" aria-hidden="true">9 / 12</span><span class="visually-hidden">9 of 12 episodes played</span>`,
 		`<span class="user-tag__count" aria-hidden="true">1 / 200</span>`,
 		// Everyone completed Fleabag.
 		`<span class="user-tag__name">H</span>`,
@@ -106,10 +107,10 @@ func TestTVSeriesDisclosure(t *testing.T) {
 	body := get(t, newTestHandler(t, tvSnap), "/tv").Body.String()
 	for _, want := range []string{
 		`<a href="/tv?show=andor#series-andor" id="series-andor-toggle" class="button button--disclosure" aria-expanded="false" hx-get="/tv/series/andor?seasons=show" hx-target="closest .series-row" hx-swap="outerHTML">`,
-		`Show 2 seasons</a>`,
+		`Show 2 seasons</span></a>`,
 		`<a href="/tv?show=simpsons#series-simpsons" id="series-simpsons-toggle" class="button button--disclosure" aria-expanded="false" hx-get="/tv/series/simpsons?seasons=show" hx-target="closest .series-row" hx-swap="outerHTML">`,
-		`Show 35 seasons</a>`,
-		`Show 1 season</a>`,
+		`Show 35 seasons</span></a>`,
+		`Show 1 season</span></a>`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page missing %s", want)
@@ -135,7 +136,10 @@ func completionOf(t *testing.T, body, id string) string {
 	if end := strings.Index(row[1:], `<li class="series-row"`); end >= 0 {
 		row = row[:end+1]
 	}
-	j := strings.Index(row, `<div class="series-row__completion">`)
+	if end := strings.Index(row, `<ul class="series-row__seasons"`); end >= 0 {
+		row = row[:end]
+	}
+	j := strings.Index(row, `<div class="media-row__completion">`)
 	if j < 0 {
 		return ""
 	}
@@ -149,7 +153,7 @@ func TestTVCollapsedSeriesShowsRollUp(t *testing.T) {
 	body := get(t, newTestHandler(t, tvSnap), "/tv").Body.String()
 	andor := completionOf(t, body, "andor")
 	for _, want := range []string{
-		`<span class="user-tag__count" aria-hidden="true">12 / 212</span><span class="user-tag__sr">12 of 212 episodes played</span>`,
+		`<span class="user-tag__count" aria-hidden="true">12 / 212</span><span class="visually-hidden">12 of 212 episodes played</span>`,
 		`<span class="user-tag__count" aria-hidden="true">9 / 212</span>`,
 		`<span class="user-tag__count" aria-hidden="true">1 / 212</span>`,
 	} {
@@ -200,7 +204,7 @@ func TestTVSeriesFragment(t *testing.T) {
 		t.Fatalf("status %d", rec.Code)
 	}
 	body := rec.Body.String()
-	if !strings.HasPrefix(body, `<li class="series-row"`) || strings.Contains(body, "<html") || strings.Contains(body, "app-header") {
+	if !strings.HasPrefix(body, `<li class="series-row"`) || strings.Contains(body, "<html") || strings.Contains(body, "page-header") {
 		t.Errorf("fragment is not just the series row:\n%s", body)
 	}
 	for _, want := range []string{`aria-expanded="true"`, `aria-controls="series-simpsons-seasons"`, `Hide seasons`, `Season 35`,
@@ -308,16 +312,16 @@ func TestTVSeriesFragmentUpdatesPageURL(t *testing.T) {
 func TestTVExpandAll(t *testing.T) {
 	h := newTestHandler(t, tvSnap)
 	body := get(t, h, "/tv").Body.String()
-	want := `<button type="button" id="tv-expand-all" class="button" hx-get="/tv?seasons=all" hx-target="main" hx-swap="innerHTML" hx-push-url="true">`
-	if !strings.Contains(body, want) || !strings.Contains(body, `Expand all</button>`) {
+	want := `<button type="button" id="tv-expand-all" class="button button--ghost" hx-get="/tv?seasons=all" hx-target="#page-content" hx-swap="innerHTML" hx-push-url="true">`
+	if !strings.Contains(body, want) || !strings.Contains(body, `Expand all</span></button>`) {
 		t.Errorf("page missing expand all button")
 	}
 
 	all := get(t, h, "/tv?seasons=all").Body.String()
-	if n := strings.Count(all, `aria-expanded="true"`); n != 4 || strings.Contains(all, "series-row__completion") {
+	if n := strings.Count(all, `aria-expanded="true"`); n != 4 || completionOf(t, all, "andor") != "" {
 		t.Errorf("seasons=all: %d series expanded, want 4", n)
 	}
-	if !strings.Contains(all, `hx-get="/tv?seasons=none"`) || !strings.Contains(all, "Collapse all</button>") {
+	if !strings.Contains(all, `hx-get="/tv?seasons=none"`) || !strings.Contains(all, "Collapse all</span></button>") {
 		t.Error("seasons=all: no collapse all button")
 	}
 
@@ -327,8 +331,9 @@ func TestTVExpandAll(t *testing.T) {
 	}
 }
 
-// An htmx request gets the page's content, to swap into <main>, plus only
-// the header's tabs (out of band); a normal load or an htmx history restore gets the whole page.
+// An htmx request gets the page's content, to swap into #page-content,
+// plus only the tabs and summary (out of band); a normal load or an htmx
+// history restore gets the whole page.
 func TestTVContentFragmentForHtmx(t *testing.T) {
 	h := newTestHandler(t, tvSnap)
 	req := httptest.NewRequest(http.MethodGet, "/tv?seasons=all", nil)
@@ -336,7 +341,8 @@ func TestTVContentFragmentForHtmx(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	body := rec.Body.String()
-	if strings.Contains(body, "<html") || strings.Contains(body, "<header") || !strings.Contains(body, `<h1 class="page-head__title">TV shows</h1>`) {
+	if strings.Contains(body, "<html") || strings.Contains(body, "<header") || !strings.Contains(body, `<div class="filter-bar">`) ||
+		!strings.Contains(body, `<p id="page-summary" class="page-header__summary" hx-swap-oob="true">`) {
 		t.Errorf("htmx response is not the content alone:\n%.300s", body)
 	}
 	if !strings.Contains(rec.Header().Get("Vary"), "HX-Request") {

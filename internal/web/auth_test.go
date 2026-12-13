@@ -179,7 +179,7 @@ func TestPasswordScreenAssetsArePublic(t *testing.T) {
 		t.Fatalf("/login: status %d", rec.Code)
 	}
 	for _, path := range []string{"/static/css/tokens.css", "/static/css/components.css", "/static/favicon.svg",
-		"/static/fonts/instrument-sans-latin-wght-normal.woff2"} {
+		"/static/fonts/ibm-plex-sans-latin-400-normal.woff2"} {
 		if !strings.Contains(rec.Body.String(), strings.TrimPrefix(path, "/static/")) && !strings.Contains(path, "fonts") {
 			t.Errorf("password screen doesn't reference %s", path)
 		}
@@ -201,8 +201,8 @@ func TestPasswordScreen(t *testing.T) {
 		`<label class="password-form__label" for="password">Password</label>`,
 		`type="password"`, `name="password"`, `autocomplete="current-password"`, "autofocus", "required",
 		`<input type="hidden" name="next" value="/tv?q=an">`,
-		`<button type="submit" class="button button--primary"`, "Open dashboard</button>")
-	assertNotContains(t, body, "password-form__error", "aria-invalid", "app-header", "htmx.min.js", testPassword)
+		`<button type="submit" class="button button--primary"`, "Open dashboard</span></button>")
+	assertNotContains(t, body, "password-form__error", "aria-invalid", "app-nav", "htmx.min.js", testPassword)
 	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
 		t.Errorf("Cache-Control %q", cc)
 	}

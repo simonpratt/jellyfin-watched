@@ -1,76 +1,108 @@
-/* Spool · dark by default, light follows the OS */
+/* Jellyfin-watched · House design system tokens, dark only.
+   Source: the House design system (project/tokens.json). Values marked
+   "app" are this app's additions, also added to House. */
 :root {
   color-scheme: dark;
 
-  --font-sans: "Instrument Sans", ui-sans-serif, system-ui,
-    -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono",
-    Menlo, Consolas, monospace;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  /* surfaces */
-  --bg:             #12100e;  /* page */
-  --bg-sunken:      #0d0c0a;  /* inputs, column header */
-  --bg-raised:      #191714;  /* tags, notices, row hover */
-  --bg-hover:       #1e1b18;  /* button hover, poster placeholder */
-  --line-soft:      #221f1c;  /* between rows */
-  --line:           #2d2b28;  /* dividers, tag outline */
-  --line-strong:    #403d39;  /* notice outline, missing poster */
-  --control-border: #6c6864;  /* inputs, buttons: 3.4:1 */
+  /* grounds, deepest first */
+  --bg-base:         #0B0D10;  /* page */
+  --field:           #0F1216;  /* inputs, search, select */
+  --bg-surface:      #13161B;  /* sidebar, tab bar, cards */
+  --bg-raised:       #1A1E24;  /* row hover, tags, secondary button */
+  --bg-raised-hover: #222731;  /* secondary button hover */
+  --disabled-fill:   #15181D;  /* busy and disabled buttons */
+
+  /* lines */
+  --border-row:     #1C2026;  /* between list rows */
+  --border-subtle:  #232830;  /* dividers, card edges, header rules */
+  --border-strong:  #2E343D;  /* inputs, buttons */
+  --border-hover:   #3A414B;  /* hover border, missing poster dash */
+  --border-control: #4A525E;  /* dotted underlines */
 
   /* text */
-  --text:   #ebe7e0;
-  --text-2: #b7b4ad;
-  --text-3: #95928b;
+  --text-primary:   #E6E8EB;  /* body and figures */
+  --text-secondary: #9BA3AE;  /* labels, meta, headers */
+  --text-muted:     #6B7380;  /* placeholders and disabled ONLY */
 
-  /* interaction only, never data */
-  --accent:       #adbaf5;
-  --accent-hover: #c3cdf8;
-  --on-accent:    #161929;
-  --focus-ring:   0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+  /* accent: interaction and selection only, never data */
+  --accent:        #7C9CFF;
+  --accent-hover:  #95AFFF;
+  --on-accent:     #0B0D10;  /* = bg-base */
+  --accent-subtle: rgba(124,156,255,0.14);  /* current nav item */
+  --accent-ink:    #B4C5FF;  /* text on accent-subtle */
+  --focus-glow:    rgba(124,156,255,0.25);  /* focused input halo */
 
-  /* users: oklch(0.80 0.085 h) */
-  --on-user: #1a1917;
-  --user-1:  #94c2f3;  /* h 250 */
-  --user-2:  #e9b089;  /* h 55  */
-  --user-3:  #88d0b0;  /* h 165 */
-  --user-4:  #d7ace0;  /* h 320 */
-  --user-5:  #cfbe7e;  /* h 95  */
-  --user-6:  #77ced8;  /* h 205 */
-  --user-7:  #f0a8a7;  /* h 20  */
-  --user-8:  #b7b7f3;  /* h 285 */
-  --user-9:  #a6ca93;  /* h 135 */
-  --user-10: #e8a8c5;  /* h 350 */
+  /* status: system state only, never data */
+  --warning:      #FBBF24;
+  --warning-tint: rgba(251,191,36,0.08);  /* warning banner fill */
+  --warning-line: rgba(251,191,36,0.28);  /* warning banner border */
+  --danger:       #F87171;
+  --danger-tint:  rgba(248,113,113,0.08); /* error banner fill */
+  --danger-line:  rgba(248,113,113,0.35); /* error banner border */
 
-  /* type */
-  --text-xs:  12px;   /* column labels */
-  --text-sm:  13px;   /* meta, tags */
-  --text-md:  14px;   /* body, controls */
-  --text-row: 15px;   /* row titles, sizes */
-  --text-lg:  18px;   /* empty states */
-  --text-xl:  24px;   /* password heading */
-  --text-2xl: 32px;   /* page title */
+  --skeleton:       #1B1F25;
+  --skeleton-sheen: #22272E;
+
+  /* categorical series: one per user, in Jellyfin's /Users order */
+  --series-1: #5B9BF0;
+  --series-2: #F2994A;
+  --series-3: #34C3A9;
+  --series-4: #A98BF6;
+  --series-5: #EE7BAE;
+  --series-6: #D8B25E;
+  --series-7: #A6CE5A;
+  --series-8: #C4815C;
+  --series-other: #5E6672;  /* every user past the eighth; dots only */
+
+  /* type: size / line height */
+  --text-xs:      12px;  --leading-xs:   16px;  /* labels, headers, meta, tags */
+  --text-sm:      13px;  --leading-sm:   18px;  /* controls, nav, banners */
+  --text-base:    14px;  --leading-base: 20px;  /* body, row titles */
+  --text-md:      16px;  --leading-md:   24px;  /* app name, card titles */
+  --text-lg:      20px;  --leading-lg:   28px;  /* page title */
+  --text-xl:      24px;  --leading-xl:   32px;  /* full-page state title */
   --weight-regular: 400;
   --weight-medium:  500;
   --weight-strong:  600;
 
-  /* space */
-  --space-1: 4px;   --space-2: 8px;   --space-3: 12px;
-  --space-4: 16px;  --space-5: 20px;  --space-6: 24px;
-  --space-7: 28px;  --space-8: 32px;  --space-10: 40px;
+  /* space, 4px base */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
   --space-12: 48px;
 
   /* radius */
-  --radius-xs: 3px;   /* poster, user code */
-  --radius-sm: 5px;   /* tag, sort segment */
-  --radius-md: 6px;   /* button, input */
-  --radius-lg: 8px;   /* notice, segmented group */
+  --radius-sm:   4px;     /* posters, segments, skeleton bars */
+  --radius:      6px;     /* inputs, buttons, banners, nav items */
+  --radius-lg:   8px;     /* cards, the password panel */
+  --radius-full: 9999px;  /* tags, badges, dots */
 
-  /* layout */
-  --row-min: 92px;
-  --season-row-min: 52px;
-  --poster-w: 48px;   /* 2:3 */
-  --poster-h: 72px;
-  --control-h: 40px;
+  /* sizes */
+  --control-h:     32px;  /* buttons, inputs on desktop */
+  --control-h-sm:  28px;  /* app: compact buttons inside rows */
+  --touch-h:       48px;  /* buttons, inputs on phone */
+  --row-h:         40px;
+  --header-row-h:  36px;  /* list header */
+  --page-header-h: 64px;
+  --filter-bar-h:  56px;
+  --sidebar-w:     224px;
+  --tabbar-h:      64px;  /* phone bottom tab bar */
+  --content-max:   1280px;
+  --icon-sm:       16px;
+  --icon-md:       20px;
+  --stroke-icon:   1.75;
+  --poster-w:      64px;  /* app: artwork, 2:3 */
+  --poster-h:      96px;
+  --poster-w-sm:   48px;  /* app: artwork on phone */
+  --poster-h-sm:   72px;
+
   --duration: 150ms;
 }
 

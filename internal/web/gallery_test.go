@@ -26,40 +26,41 @@ const galleryTmpl = `{{define "gallery"}}<!doctype html>
 <link rel="stylesheet" href="../internal/web/static/css/tokens.css">
 <link rel="stylesheet" href="../internal/web/static/css/components.css">
 <style>
-.gallery { padding: var(--space-8); display: grid; gap: var(--space-10); }
-.gallery__label { font: var(--weight-medium) var(--text-xs)/1.4 var(--font-mono); color: var(--text-3); margin: 0 0 var(--space-3); }
+.gallery { padding: var(--space-8); display: grid; gap: var(--space-12); }
+.gallery__label { font-size: var(--text-xs); line-height: var(--leading-xs); font-weight: var(--weight-medium); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); margin: 0 0 var(--space-3); }
 .gallery__row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
-.gallery__sizes { display: grid; gap: var(--space-3); width: calc(2 * var(--space-12)); text-align: right; }
+.gallery__sizes { display: grid; gap: var(--space-3); width: calc(6 * var(--space-4)); justify-items: end; }
 .gallery__stack { display: grid; gap: var(--space-4); justify-items: start; }
 .gallery__wide { justify-items: stretch; }
-.gallery__wide .notice { margin: 0; }
-.gallery__refresh { position: relative; overflow-x: clip; padding-bottom: var(--space-2); }
-.gallery__tools { justify-content: flex-start; }
-.gallery__password { justify-items: stretch; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(9 * var(--space-10))), 1fr)); gap: var(--space-10); align-items: start; }
-.gallery__panel { border: 1px solid var(--line); border-radius: var(--radius-lg); margin-bottom: var(--space-4); }
+.gallery__shell { position: relative; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; }
+.gallery__shell .app-nav { position: static; height: auto; width: 100%; }
+.gallery__shell .page { margin-left: 0; padding-bottom: 0; }
+.gallery__panel { border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); margin-bottom: var(--space-4); }
+.gallery__password { justify-items: stretch; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(20 * var(--space-4))), 1fr)); gap: var(--space-8); align-items: start; }
 </style>
 </head>
 <body>
 <div class="gallery">
-<section><h2 class="gallery__label">Header · movies current</h2>{{template "app-header" .HeaderMovies}}</section>
-<section><h2 class="gallery__label">Header · TV shows current, before first load (hairline, no control)</h2>{{template "app-header" .HeaderTV}}</section>
-<section><h2 class="gallery__label">Header · refreshing</h2>{{template "app-header" .HeaderRefreshing}}</section>
-<section><h2 class="gallery__label">Refresh control · idle, refreshing, stale (3 hours), failed first load</h2><div class="gallery__stack">{{range .Refresh}}<div class="gallery__refresh">{{template "refresh-control" .}}</div>{{end}}</div></section>
+<section><h2 class="gallery__label">Navigation · movies current (sidebar on a desktop, tab bar on a phone)</h2><div class="gallery__shell">{{template "app-nav" .HeaderMovies}}</div></section>
+<section><h2 class="gallery__label">Navigation · TV shows current, before first load (no counts)</h2><div class="gallery__shell">{{template "app-nav" .HeaderTV}}</div></section>
+<section><h2 class="gallery__label">Page header · loaded, refreshing, first load</h2><div class="gallery__stack gallery__wide">{{range .Headers}}<div class="gallery__shell">{{template "page-header" .}}</div>{{end}}</div></section>
+<section><h2 class="gallery__label">Refresh control · idle, refreshing, stale (3 hours), failed first load</h2><div class="gallery__stack">{{range .Refresh}}<div>{{template "refresh-control" .}}</div>{{end}}</div></section>
 <section><h2 class="gallery__label">Notice · stale data, failed first load</h2><div class="gallery__stack gallery__wide">{{range .Notices}}{{template "notice" .}}{{end}}</div></section>
 <section><h2 class="gallery__label">Error slot · a failed htmx request (hidden until one fails)</h2><div class="gallery__stack gallery__wide">{{template "error-slot" "Couldn't reach Jellyfin-watched. Check it's running, then try again."}}</div></section>
-<section><h2 class="gallery__label">Empty state · first load, empty movies, empty TV shows, no search results</h2>{{range .Empties}}<div class="gallery__panel">{{template "empty-state" .}}</div>{{end}}</section>
-<section><h2 class="gallery__label">Search · empty, typed (× clears); sort control · title ascending, size descending</h2><div class="gallery__stack">{{range .Searches}}<form>{{template "search" .}}</form>{{end}}{{range .Sorts}}<form>{{template "sort-control" .}}</form>{{end}}</div></section>
-<section><h2 class="gallery__label">List controls · TV, with expand all</h2><div class="page-head__tools gallery__tools">{{template "list-controls" .Controls}}{{template "button" .ExpandAll}}</div></section>
+<section><h2 class="gallery__label">Empty state · first load (skeleton), empty movies, empty TV shows, no search results</h2>{{range .Empties}}<div class="gallery__panel page__content">{{template "empty-state" .}}</div>{{end}}</section>
+<section><h2 class="gallery__label">Search · empty, typed (× clears); sort control · title A to Z, size largest first</h2><div class="gallery__stack">{{range .Searches}}<form>{{template "search" .}}</form>{{end}}{{range .Sorts}}<form>{{template "sort-control" .}}</form>{{end}}</div></section>
+<section><h2 class="gallery__label">Filter bar · TV, list controls with expand all (the sort select shows where the list head can't sort every key)</h2><div class="gallery__shell page__content"><div class="filter-bar">{{template "list-controls" .Controls}}<div class="filter-bar__aside">{{template "button" .ExpandAll}}</div></div></div></section>
+<section><h2 class="gallery__label">Icon · every icon the app draws</h2><div class="gallery__row">{{range .Icons}}<span title="{{.}}">{{template "icon" .}}</span>{{end}}</div></section>
 <section><h2 class="gallery__label">Poster · image, image that failed or is still loading, missing, generated placeholder</h2><div class="gallery__row">{{range .Posters}}{{template "poster" .}}{{end}}</div></section>
-<section><h2 class="gallery__label">Button · default, primary, disclosure collapsed and expanded, expand all, collapse all</h2><div class="gallery__row">{{range .Buttons}}{{template "button" .}}{{end}}</div></section>
-<section><h2 class="gallery__label">User tag · all 10 users, then user 11 wrapping to hue 1</h2><div class="gallery__row">{{range .Tags}}{{template "user-tag" .}}{{end}}</div></section>
+<section><h2 class="gallery__label">Button · secondary, primary, ghost, busy, disclosure collapsed and expanded, expand all, collapse all</h2><div class="gallery__row">{{range .Buttons}}{{template "button" .}}{{end}}</div></section>
+<section><h2 class="gallery__label">User tag · eight series colours, then users 9–11 sharing series-other</h2><div class="gallery__row">{{range .Tags}}{{template "user-tag" .}}{{end}}</div></section>
 <section><h2 class="gallery__label">Size · movie, 4K remux, series total, unknown, sum with unknowns</h2><div class="gallery__sizes">{{range .Sizes}}<div>{{template "size" .}}</div>{{end}}</div></section>
-<section><h2 class="gallery__label">User group · 4 users, 6 users collapsed, all 10 open</h2><div class="gallery__stack">{{range .Groups}}<div>{{template "user-group" .}}</div>{{end}}</div></section>
-<section><h2 class="gallery__label">User tag · in progress: 9 / 12, 1 / 200, 20-character name, 1,199 / 1,200</h2><div class="gallery__row">{{range .ProgressTags}}{{template "user-tag" .}}{{end}}</div></section>
+<section><h2 class="gallery__label">User group · 4 users, 6 users collapsed, all 10 open</h2><div class="gallery__stack">{{range .Groups}}<div class="completion">{{template "user-group" .}}</div>{{end}}</div></section>
+<section><h2 class="gallery__label">User tag · in progress (a ring): 9 / 12, 1 / 200, 20-character name, 1,199 / 1,200</h2><div class="gallery__row">{{range .ProgressTags}}{{template "user-tag" .}}{{end}}</div></section>
 <section><h2 class="gallery__label">Completion · nobody; completed then in progress; in progress only</h2><div class="gallery__stack">{{template "completion" .Nobody}}{{range .Completions}}{{template "completion" .}}{{end}}</div></section>
-<section><h2 class="gallery__label">Movie row</h2><ul class="movie-list">{{range .Rows}}{{template "movie-row" .}}{{end}}</ul></section>
+<section><h2 class="gallery__label">List head and movie rows · sorted by year, newest first</h2><div class="page__content"><div class="results">{{template "list-head" .MovieHead}}<ul class="media-list movie-list">{{range .Rows}}{{template "movie-row" .}}{{end}}</ul></div></div></section>
 <section><h2 class="gallery__label">Password form · empty, wrong password, too many attempts</h2><div class="gallery__stack gallery__password">{{range .PasswordForms}}{{template "password-form" .}}{{end}}</div></section>
-<section><h2 class="gallery__label">Series row · expanded (no roll-up), collapsed rolled up to all 10 users, collapsed with completed and in progress, collapsed with 35 seasons and nobody, expanded with unknown sizes and nobody, missing poster with no seasons</h2><ul class="series-list">{{range .SeriesRows}}{{template "series-row" .}}{{end}}</ul></section>
+<section><h2 class="gallery__label">Series rows · expanded (no roll-up), collapsed rolled up to all 10 users, collapsed with completed and in progress, collapsed with 35 seasons and nobody, expanded with unknown sizes and nobody, missing poster with no seasons</h2><div class="page__content"><div class="results">{{template "list-head" .SeriesHead}}<ul class="media-list series-list">{{range .SeriesRows}}{{template "series-row" .}}{{end}}</ul></div></div></section>
 </div>
 </body>
 </html>
@@ -67,7 +68,9 @@ const galleryTmpl = `{{define "gallery"}}<!doctype html>
 
 type gallery struct {
 	HeaderMovies, HeaderTV Page
-	HeaderRefreshing       Page
+	Headers                []Page
+	Icons                  []string
+	MovieHead, SeriesHead  *ListHead
 	Refresh                []RefreshControl
 	Notices                []*Notice
 	Empties                []*EmptyState
@@ -120,9 +123,15 @@ func TestGallery(t *testing.T) {
 		{Title: "Супер фильм", Year: 2020, Added: added, Size: 44 * gib / 10, CompletedBy: []library.User{ten[3]}},
 	}
 	g := gallery{
-		HeaderMovies:     newPage("Movies", "movies", galleryStatus(12*time.Minute, false, false), galleryNow, library.View{}),
-		HeaderTV:         newPage("TV shows", "tv", library.Status{Refreshing: true}, galleryNow, library.View{}),
-		HeaderRefreshing: newPage("Movies", "movies", galleryStatus(12*time.Minute, true, false), galleryNow, library.View{}),
+		HeaderMovies: newPage("Movies", "movies", galleryStatus(12*time.Minute, false, false), galleryNow, library.View{}),
+		HeaderTV:     newPage("TV shows", "tv", library.Status{Refreshing: true}, galleryNow, library.View{}),
+		Headers: []Page{
+			newPage("Movies", "movies", galleryStatus(12*time.Minute, false, false), galleryNow, library.View{}),
+			newPage("TV shows", "tv", galleryStatus(12*time.Minute, true, false), galleryNow, library.View{}),
+			newPage("Movies", "movies", library.Status{Refreshing: true}, galleryNow, library.View{}),
+		},
+		Icons: []string{"film", "tv", "search", "close", "refresh", "spinner", "chevron-right", "chevron-down",
+			"arrow-up", "arrow-down", "expand-all", "collapse-all", "alert-triangle", "alert-circle", "image-off"},
 		Refresh: []RefreshControl{
 			newRefreshControl(galleryStatus(12*time.Minute, false, false), galleryNow),
 			newRefreshControl(galleryStatus(12*time.Minute, true, false), galleryNow),
@@ -139,7 +148,8 @@ func TestGallery(t *testing.T) {
 			emptyLibrary(galleryStatus(12*time.Minute, false, false), galleryNow, "TV shows", "series", "Shows"),
 			noMatches("movies", "Dr. Strangelove or: How I Learned"),
 		},
-		Buttons: []Button{{Label: "Clear search"}, {Label: "Open dashboard", Primary: true}},
+		Buttons: []Button{{Label: "Refresh now", Icon: "refresh"}, {Label: "Open dashboard", Primary: true},
+			{Label: "Clear search", Ghost: true}, {Label: "Refreshing…", Icon: "spinner", Busy: true}},
 	}
 	// Every movie but one has a poster; the rows point at generated stand-in
 	// images written next to the gallery, not at /posters/.
@@ -171,7 +181,7 @@ func TestGallery(t *testing.T) {
 		{Title: "Alien", Initial: posterInitial("Alien")},
 	}
 	for _, u := range users {
-		g.Tags = append(g.Tags, tags[u.ID])
+		g.Tags = append(g.Tags, newUserTags(users)[u.ID])
 	}
 	g.Sizes = []Size{newSize(146 * gib / 10), newSize(798 * gib / 10), newSize(194 * (1 << 40) / 100), newSize(0),
 		{Value: "38.1", Unit: "GB", UnknownCount: 2}}
@@ -184,7 +194,7 @@ func TestGallery(t *testing.T) {
 
 	// TV: in-progress tags, completions, buttons and series rows.
 	longName := library.User{ID: "long", Name: "Maximiliana Oyelaran"} // 20 characters
-	tags["long"] = UserTag{Name: longName.Name, Code: userCode(longName.Name), Hue: 3}
+	tags["long"] = UserTag{Name: longName.Name, Hue: 3}
 	progress := func(u library.User, played, available int) library.Progress {
 		return library.Progress{User: u, Played: played, Available: available}
 	}
@@ -198,8 +208,8 @@ func TestGallery(t *testing.T) {
 	g.Buttons = append(g.Buttons,
 		Button{Label: "Show 35 seasons", Disclosure: true, Expanded: "false"},
 		Button{Label: "Hide seasons", Disclosure: true, Expanded: "true"},
-		Button{Label: "Expand all", Icon: "expand-all"},
-		Button{Label: "Collapse all", Icon: "collapse-all"})
+		Button{Label: "Expand all", Icon: "expand-all", Ghost: true},
+		Button{Label: "Collapse all", Icon: "collapse-all", Ghost: true})
 	seasons35 := make([]library.Season, 35)
 	for i := range seasons35 {
 		seasons35[i] = library.Season{ID: "simp" + strconv.Itoa(i), Name: "Season " + strconv.Itoa(i+1), Episodes: 22, Size: 57 * gib}
@@ -244,7 +254,9 @@ func TestGallery(t *testing.T) {
 	// The gallery has one list-controls form, so the others' IDs aren't
 	// repeated in it.
 	g.Controls = newListControls("/tv", library.View{Search: "hunter", Sort: library.SortYear}, "")
-	g.ExpandAll = Button{Label: "Expand all", Icon: "expand-all"}
+	g.ExpandAll = Button{Label: "Expand all", Icon: "expand-all", Ghost: true}
+	g.MovieHead = newListHead("/movies", library.View{Sort: library.SortYear, Desc: true}, "", "Completed by")
+	g.SeriesHead = newListHead("/tv", library.View{}, "", "Completed by · In progress")
 
 	for _, msg := range []string{"", wrongPassword, tooManyPassword} {
 		g.PasswordForms = append(g.PasswordForms, newPasswordPage("/tv", msg).Form)
@@ -268,18 +280,19 @@ func TestGallery(t *testing.T) {
 	if strings.Count(out, `<details class="user-group" open>`) != 2 {
 		t.Errorf("gallery: could not open two groups")
 	}
-	for _, want := range []string{"Updated 12 minutes ago", "Refreshing…", "Updated 3 hours ago", "refresh-control__hairline",
+	for _, want := range []string{"Updated 12 minutes ago", "Refreshing…", "Updated 3 hours ago", "empty-state__skeleton",
 		"Showing data from 3 hours ago.", "Last updated today at 11:42.", "Loading your library.", "There are no TV shows on this server",
 		"Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb", "button--primary", "1,284",
 		"Christopher Albrecht", "Unknown", "+ 2 unknown", "Not completed by anyone", `All <span class="user-group__count">10</span> users`,
-		`<span class="user-group__count">6</span> users`, "user-code--hue-10",
+		`<span class="user-group__count">6</span> users`, "user-dot--hue-8", "user-dot--hue-9",
 		`class="poster poster--missing"`, `alt="Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb"`, `loading="lazy"`,
-		"Maximiliana Oyelaran", `aria-hidden="true">1 / 200</span>`, `aria-hidden="true">150 / 200</span>`, `<div class="series-row__completion">`, `aria-hidden="true">1,199 / 1,200</span>`, "Show 35 seasons", "Hide seasons",
-		"Expand all", "Collapse all", `<h2 class="series-row__title">Hunter × Hunter</h2>`, `<span class="size__note">+ 26 unknown</span>`,
+		"Maximiliana Oyelaran", `aria-hidden="true">1 / 200</span>`, `aria-hidden="true">150 / 200</span>`, `<div class="media-row__completion">`, `aria-hidden="true">1,199 / 1,200</span>`, "Show 35 seasons", "Hide seasons",
+		"Expand all", "Collapse all", `<h2 class="media-row__title series-row__title">Hunter × Hunter</h2>`, `<span class="size__note">+ 26 unknown</span>`,
 		`<span class="series-row__counts">0 seasons · 0 episodes</span>`, "No movies match “Dr. Strangelove or: How I Learned”",
-		"Clear search</button>", `placeholder="Search titles"`, `value="blade"`, "Date added</button>", "Descending</button>", "Ascending</button>",
-		`aria-pressed="true">Size</button>`, `aria-pressed="true">Year</button>`,
-		"That password is not correct. Check it and try again.", "Too many wrong passwords.", "Open dashboard</button>"} {
+		"Clear search</span></button>", `placeholder="Search titles"`, `value="blade"`, "Added, newest first</option>",
+		`<option value="size-desc" selected>Size, largest first</option>`, `<option value="year" selected>Year, oldest first</option>`,
+		`<span class="visually-hidden">, sorted newest first</span>`, `<span class="list-head__completion">Completed by · In progress</span>`,
+		"That password is not correct. Check it and try again.", "Too many wrong passwords.", "Open dashboard</span></button>"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("gallery missing %q", want)
 		}

@@ -266,7 +266,7 @@ func TestAppServesTVShowsWithGETOnly(t *testing.T) {
 	fragment := fetch(t, base+"/tv/series/sr1?seasons=hide")
 	stop()
 	for _, want := range []string{
-		`<h3 class="season-row__name">Season 1</h3>`, `<span class="season-row__episodes">2 episodes</span>`,
+		`<h3 class="season-row__name">Season 1</h3><p class="media-row__meta">2 episodes</p>`,
 		// Season 1 is 2 GiB; the series adds the hidden Specials.
 		`<span class="size__value">2.0</span>`, `<span class="size__value">3.0</span>`,
 		`<span class="user-tag__name">Anastasia Kowalczyk</span>`,

@@ -1,13 +1,9 @@
-{{/* notice: the one notice style, a raised surface with a strong hairline
-     and an info mark. The headline says what happened; the detail, what the
-     app is doing about it. Neutral: never a warning colour. Takes a Notice. */}}
-{{define "notice"}}<div class="notice" role="status">
-{{template "info-mark" "notice__mark"}}
-<p class="notice__headline">{{.Headline}}</p>
-{{if .Detail}}<p class="notice__detail">{{.Detail}}</p>{{end}}
+{{/* notice: a warning banner (House: Banner, warning) for something about
+     the app's own state that needs attention: a failed refresh. The
+     headline says what happened; the detail, what the app is doing about
+     it. It speaks about the connection, never about items. Takes a Notice. */}}
+{{define "notice"}}<div class="banner banner--warning" role="status">
+{{template "icon" "alert-triangle"}}
+<p class="banner__text"><span class="banner__headline">{{.Headline}}</span>{{if .Detail}} <span class="banner__detail">{{.Detail}}</span>{{end}}</p>
 </div>
 {{end}}
-
-{{/* info-mark: the notice's circled "i", in currentColor. Takes its CSS
-     class. Also marks the password screen's error. */}}
-{{define "info-mark"}}<svg class="{{.}}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.25v3.5M8 5.1v.1"/></svg>{{end}}

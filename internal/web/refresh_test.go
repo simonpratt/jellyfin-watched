@@ -101,13 +101,13 @@ func TestFirstLoadShowsLoadingStateOnEveryPage(t *testing.T) {
 			`<h2 class="empty-state__headline">Loading your library. This can take a minute on first start.</h2>`,
 			`<p class="empty-state__line">The page will show your movies and TV shows as soon as Jellyfin has sent them.</p>`,
 			`class="empty-state empty-state--loading"`,
-			// The header's hairline slides, and the control checks back
-			// often so the page updates once the data arrives.
-			`<span class="refresh-control__hairline" aria-hidden="true"></span>`,
+			// Skeleton rows shaped like the list, and the control checks
+			// back often so the page updates once the data arrives.
+			`<ul class="empty-state__skeleton" aria-hidden="true">`,
 			`hx-get="/refresh?since=g0" hx-trigger="every 2s"`,
 		)
 		// Nothing to refresh or date yet, and no list furniture.
-		assertNotContains(t, body, "Refresh now", "Updated", "page-head", "list-head")
+		assertNotContains(t, body, "Refresh now", "Updated", "filter-bar", "list-head")
 	}
 }
 
@@ -115,13 +115,13 @@ func TestLoadedPageShowsUpdatedAgoAndRefreshButton(t *testing.T) {
 	h := newClockedHandler(t, loadedLibrary(12*time.Minute+30*time.Second, library.Movie{ID: "a", Title: "Alien"}))
 	body := do(t, h, "GET", "/movies", nil).Body.String()
 	assertContains(t, body,
-		`<div class="app-header__actions"><div class="refresh-control" id="refresh-control" hx-get="/refresh?since=g3" hx-trigger="every 30s" hx-swap="outerHTML">`,
+		`<div class="page-header__actions"><div class="refresh-control" id="refresh-control" hx-get="/refresh?since=g3" hx-trigger="every 30s" hx-swap="outerHTML">`,
 		`<span class="refresh-control__updated">Updated 12 minutes ago</span>`,
-		`<button type="button" id="refresh-now" class="button" hx-post="/refresh" hx-target="#refresh-control" hx-swap="outerHTML">`,
-		`Refresh now</button>`,
+		`<button type="button" id="refresh-now" class="button button--icon-on-phone" hx-post="/refresh" hx-target="#refresh-control" hx-swap="outerHTML">`,
+		`Refresh now</span></button>`,
 		"Alien",
 	)
-	assertNotContains(t, body, "refresh-control__hairline", "Refreshing…", `class="notice" role="status"`, "Loading your library")
+	assertNotContains(t, body, "Refreshing…", `class="banner banner--warning" role="status"`, "Loading your library")
 }
 
 // "Refresh now" starts a refresh and swaps in the busy control; clicks
@@ -140,10 +140,9 @@ func TestRefreshNowShowsRefreshingAndIgnoresRepeatClicks(t *testing.T) {
 		}
 		assertContains(t, body,
 			`<span class="refresh-control__updated">Updated 12 minutes ago</span>`,
-			`<button type="button" id="refresh-now" class="button button--busy" aria-disabled="true">`,
-			`button__icon--spin`,
-			`Refreshing…</button>`,
-			`<span class="refresh-control__hairline" aria-hidden="true"></span>`,
+			`<button type="button" id="refresh-now" class="button button--icon-on-phone button--busy" aria-disabled="true">`,
+			`icon--spin`,
+			`Refreshing…</span></button>`,
 			`hx-trigger="every 2s"`,
 		)
 		assertNotContains(t, body, "hx-post", "Alien", "<html")
@@ -202,7 +201,7 @@ func TestPageReloadsItselfWhenLibraryUpdates(t *testing.T) {
 		// The reload asks for the whole page, even of /tv, whose other htmx
 		// requests get the content alone.
 		full := do(t, h, "GET", path, map[string]string{"HX-Request": "true", "HX-Target": "app"}).Body.String()
-		assertContains(t, full, `<div id="app"`, `class="app-header"`)
+		assertContains(t, full, `<div id="app"`, `class="app-nav"`, `class="page-header"`)
 	}
 	frag := do(t, h, "GET", "/tv?seasons=all", map[string]string{"HX-Request": "true"}).Body.String()
 	assertNotContains(t, frag, `<div id="app"`)
@@ -214,15 +213,15 @@ func TestStaleDataKeepsListWithNotice(t *testing.T) {
 	h := newClockedHandler(t, lib)
 	body := do(t, h, "GET", "/movies", nil).Body.String()
 	assertContains(t, body,
-		`<p class="notice__headline">Can&#39;t reach Jellyfin. Showing data from 3 hours ago.</p>`,
-		`<p class="notice__detail">Last updated today at 11:42. Refresh now tries the connection again.</p>`,
+		`<span class="banner__headline">Can&#39;t reach Jellyfin. Showing data from 3 hours ago.</span>`,
+		`<span class="banner__detail">Last updated today at 11:42. Refresh now tries the connection again.</span>`,
 		`<span class="refresh-control__updated">Updated 3 hours ago</span>`,
-		"Refresh now</button>",
+		"Refresh now</span></button>",
 		"Alien",
 	)
-	// The notice sits between the page head and the list.
-	if i, j, k := strings.Index(body, "page-head"), strings.Index(body, `class="notice" role="status"`), strings.Index(body, "list-head"); !(i < j && j < k) {
-		t.Errorf("notice not between page head and list (%d, %d, %d)", i, j, k)
+	// The notice sits between the filter bar and the list.
+	if i, j, k := strings.Index(body, "filter-bar"), strings.Index(body, `class="banner banner--warning" role="status"`), strings.Index(body, "list-head"); !(i < j && j < k) {
+		t.Errorf("notice not between filter bar and list (%d, %d, %d)", i, j, k)
 	}
 	tv := do(t, h, "GET", "/tv", nil).Body.String()
 	assertContains(t, tv, "Can&#39;t reach Jellyfin. Showing data from 3 hours ago.")
@@ -232,12 +231,12 @@ func TestFailedFirstLoad(t *testing.T) {
 	h := newClockedHandler(t, &stubLibrary{status: library.Status{Failed: true, FailedAt: testNow}})
 	body := do(t, h, "GET", "/movies", nil).Body.String()
 	assertContains(t, body,
-		`<p class="notice__headline">Can&#39;t reach Jellyfin, so the library hasn&#39;t loaded yet.</p>`,
-		`<p class="notice__detail">Refresh now tries the connection again.</p>`,
-		"Refresh now</button>",
+		`<span class="banner__headline">Can&#39;t reach Jellyfin, so the library hasn&#39;t loaded yet.</span>`,
+		`<span class="banner__detail">Refresh now tries the connection again.</span>`,
+		"Refresh now</span></button>",
 		`hx-get="/refresh?since=g0f"`,
 	)
-	assertNotContains(t, body, "Loading your library", "Updated", "refresh-control__hairline")
+	assertNotContains(t, body, "Loading your library", "Updated", "empty-state__skeleton")
 }
 
 func TestEmptyLibraryStates(t *testing.T) {
@@ -247,14 +246,14 @@ func TestEmptyLibraryStates(t *testing.T) {
 		`<h2 class="empty-state__headline">There are no movies on this server</h2>`,
 		`<p class="empty-state__line">Jellyfin reported no movies at the last refresh, 12 minutes ago.</p>`,
 		`<p class="empty-state__line">Movies added in Jellyfin appear here after the next refresh.</p>`,
-		`<p id="page-summary" class="page-head__summary">0 movies</p>`,
+		`<p id="page-summary" class="page-header__summary">0 movies</p>`,
 	)
 	tv := do(t, h, "GET", "/tv", nil).Body.String()
 	assertContains(t, tv,
 		`<h2 class="empty-state__headline">There are no TV shows on this server</h2>`,
 		`<p class="empty-state__line">Jellyfin reported no series at the last refresh, 12 minutes ago.</p>`,
 		`<p class="empty-state__line">Shows added in Jellyfin appear here after the next refresh.</p>`,
-		`<p id="page-summary" class="page-head__summary">0 series</p>`,
+		`<p id="page-summary" class="page-header__summary">0 series</p>`,
 	)
 	assertNotContains(t, movies+tv, "list-head", "empty-state--loading")
 }

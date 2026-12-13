@@ -1,10 +1,9 @@
-{{/* season-row: one season under its series. Takes a SeasonRow. Name and
-     episode count, size, then who completed it and who is in progress. */}}
+{{/* season-row: one season under its series, on the series row's grid
+     with no poster of its own. Name and episode count, size, then who
+     completed it and who is in progress. Takes a SeasonRow. */}}
 {{define "season-row"}}<li class="season-row">
-<div class="season-row__main"><h3 class="season-row__name">{{.Name}}</h3><span class="season-row__episodes">{{.Episodes}}</span></div>
-<div class="season-row__facts">
-<div class="season-row__size">{{template "size" .Size}}</div>
-<div class="season-row__completion">{{template "completion" .Completion}}</div>
-</div>
+<div class="media-row__main season-row__main"><h3 class="season-row__name">{{.Name}}</h3><p class="media-row__meta">{{.Episodes}}</p></div>
+<div class="media-row__size">{{template "size" .Size}}</div>
+<div class="media-row__completion">{{template "completion" .Completion}}</div>
 </li>
 {{end}}

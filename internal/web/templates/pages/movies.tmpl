@@ -1,21 +1,16 @@
 {{define "content"}}
-{{if .Loaded}}<div class="page-head">
-<div class="page-head__text">
-<h1 class="page-head__title">Movies</h1>
-{{if .Summary}}<p id="page-summary" class="page-head__summary">{{.Summary}}</p>{{end}}
-</div>
-<div class="page-head__tools">{{if .Controls}}{{template "list-controls" .Controls}}{{end}}</div>
-</div>
-{{end}}
+{{if .Controls}}<div class="filter-bar">{{template "list-controls" .Controls}}</div>{{end}}
+<div class="page__body">
 {{if .Notice}}{{template "notice" .Notice}}{{end}}
-{{/* #results is what the search and sort form swaps. */}}
+{{/* #results is what the search, sort and list header swap. */}}
 <div id="results" class="results">
 {{if .Empty}}{{template "empty-state" .Empty}}
 {{else if .Movies}}
-<div class="list-head" aria-hidden="true"><span class="list-head__title">Title</span><span class="list-head__size">Size</span><span class="list-head__completion">Completed by</span></div>
-<ul class="movie-list">
+{{template "list-head" .Head}}
+<ul class="media-list movie-list">
 {{range .Movies}}{{template "movie-row" .}}{{end}}
 </ul>
 {{end}}
+</div>
 </div>
 {{end}}

@@ -4,6 +4,8 @@ This brief is for the designer. It describes what the interface needs to show an
 
 The functional and technical requirements are in `REQUIREMENTS.md`. Where the two documents disagree, `REQUIREMENTS.md` wins.
 
+**Visual style: House.** Since December 2026 the app is styled from the House design system (claude.ai artifact "House": `project/README.md` and `project/tokens.json`), not from a style of its own. House decides colour, type, spacing, components and copy; this brief still decides what the screens show and §3's neutrality. The screens in `designs/` show this app in House. Two choices are the app's own and were added to House: the poster leads every row at 64×96 (48×72 on a phone), so the library is never compacted into a table; and each user is a `Tag` with a dot in a series colour, a ring while in progress.
+
 ## 1. What this is
 
 A private web dashboard for the administrator of a Jellyfin media server (a self-hosted alternative to Plex). It lists every movie and every TV season on the server, with cover art and size on disk, and shows which of the server's users have finished watching each one.

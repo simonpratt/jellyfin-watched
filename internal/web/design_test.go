@@ -79,32 +79,43 @@ func TestComponentsCSSUsesTokens(t *testing.T) {
 	}
 }
 
-// Text colour pairs used by the components meet WCAG 2.2 AA (4.5:1 for body
-// text; 3:1 for control borders against the page).
+// Text colour pairs used by the components meet WCAG 2.2 AA (4.5:1 for
+// text; 3:1 for focus rings and graphics).
 func TestTokenContrast(t *testing.T) {
 	b, err := fs.ReadFile(assets, "static/css/tokens.css")
 	if err != nil {
 		t.Fatal(err)
 	}
 	tokens := map[string]string{}
-	for _, m := range regexp.MustCompile(`(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})`).FindAllStringSubmatch(string(b), -1) {
+	for _, m := range regexp.MustCompile(`(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\b`).FindAllStringSubmatch(string(b), -1) {
 		tokens[m[1]] = m[2]
 	}
 	pairs := []struct {
 		fg, bg string
 		min    float64
 	}{
-		{"--text", "--bg", 4.5},
-		{"--text-2", "--bg", 4.5},
-		{"--text-3", "--bg", 4.5},
-		{"--text-3", "--bg-sunken", 4.5}, // column header
-		{"--text-3", "--bg-raised", 4.5},
-		{"--text", "--bg-hover", 4.5},   // button hover
-		{"--text-3", "--bg-hover", 4.5}, // poster placeholder initial
+		{"--text-primary", "--bg-base", 4.5},
+		{"--text-primary", "--bg-surface", 4.5},
+		{"--text-primary", "--bg-raised", 4.5},
+		{"--text-primary", "--bg-raised-hover", 4.5}, // button hover
+		{"--text-secondary", "--bg-base", 4.5},       // page header summary
+		{"--text-secondary", "--bg-surface", 4.5},    // meta, list head
+		{"--text-secondary", "--bg-raised", 4.5},     // tag counts, placeholder initial
+		{"--text-secondary", "--field", 4.5},         // sort select chevron, search icon
+		{"--text-secondary", "--disabled-fill", 4.5}, // "Refreshing…"
+		{"--accent-ink", "--bg-surface", 4.5},        // current nav item
 		{"--on-accent", "--accent", 4.5},
 		{"--on-accent", "--accent-hover", 4.5},
-		{"--control-border", "--bg", 3},
-		{"--accent", "--bg", 3}, // focus ring, selected tab underline
+		{"--danger", "--bg-surface", 4.5}, // password error
+		{"--accent", "--bg-base", 3},      // focus ring
+		{"--accent", "--bg-surface", 3},   // sort arrow
+		// User dots are graphics: 3:1 against the tag they sit in.
+		{"--series-1", "--bg-raised", 3}, {"--series-2", "--bg-raised", 3},
+		{"--series-3", "--bg-raised", 3}, {"--series-4", "--bg-raised", 3},
+		{"--series-5", "--bg-raised", 3}, {"--series-6", "--bg-raised", 3},
+		{"--series-7", "--bg-raised", 3}, {"--series-8", "--bg-raised", 3},
+		// Input and button borders (--border-strong, 1.45:1) are House's
+		// known exception: controls are also set apart by their fill.
 	}
 	for _, p := range pairs {
 		fg, bg := tokens[p.fg], tokens[p.bg]
@@ -151,8 +162,8 @@ func TestSizeAndCompletionCSSIsNeutral(t *testing.T) {
 		if !regexp.MustCompile(`\.(size|completion)\b`).MatchString(sel) {
 			continue
 		}
-		if strings.Contains(body, "--accent") || strings.Contains(body, "--user-") {
-			t.Errorf("%s uses the accent or a user hue", strings.TrimSpace(sel))
+		if strings.Contains(body, "--accent") || strings.Contains(body, "--series-") || strings.Contains(body, "--warning") || strings.Contains(body, "--danger") {
+			t.Errorf("%s uses the accent, a status colour or a user hue", strings.TrimSpace(sel))
 		}
 		if regexp.MustCompile(`--(large|big|huge|warn|unwatched|none|empty)`).MatchString(sel) {
 			t.Errorf("judgemental modifier %s", strings.TrimSpace(sel))

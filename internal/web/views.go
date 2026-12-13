@@ -10,17 +10,20 @@ import (
 	"jellyfin-watched/internal/library"
 )
 
-// Page is what the layout needs from every page: the document title, the
-// header's tabs and its refresh control.
+// Page is what the layout needs from every page: the title, the summary
+// beside it, the navigation's tabs and the refresh control.
 type Page struct {
 	Title   string
+	Summary string // e.g. "1,284 movies · 18.2 TB on disk", or "3 of 1,284 movies match"
 	Tabs    []Tab
 	Refresh RefreshControl
 }
 
-// Tab is one of the header's Movies / TV shows tabs.
+// Tab is one of the navigation's Movies / TV shows tabs: in the sidebar on
+// a desktop, in the bottom tab bar on a phone.
 type Tab struct {
 	Label   string
+	Icon    string // "film" or "tv"
 	Href    string
 	Count   string // empty until the library has loaded
 	Current bool
@@ -31,8 +34,8 @@ type Tab struct {
 // the TV page's expansion.
 func newPage(title, current string, st library.Status, now time.Time, v library.View) Page {
 	carried := library.View{Sort: v.Sort, Desc: v.Desc}
-	movies := Tab{Label: "Movies", Href: viewURL("/movies", carried, expansion{}), Current: current == "movies"}
-	tv := Tab{Label: "TV shows", Href: viewURL("/tv", carried, expansion{}), Current: current == "tv"}
+	movies := Tab{Label: "Movies", Icon: "film", Href: viewURL("/movies", carried, expansion{}), Current: current == "movies"}
+	tv := Tab{Label: "TV shows", Icon: "tv", Href: viewURL("/tv", carried, expansion{}), Current: current == "tv"}
 	if st.Loaded {
 		movies.Count = formatNumber(len(st.Snapshot.Movies))
 		tv.Count = formatNumber(len(st.Snapshot.Series))
@@ -94,10 +97,10 @@ func newRefreshControl(st library.Status, now time.Time) RefreshControl {
 	}
 	// The ID stays the same in both states, so htmx keeps focus on the
 	// button when the control swaps.
-	rc.Button = &Button{Label: "Refresh now", Icon: "refresh", ID: "refresh-now",
+	rc.Button = &Button{Label: "Refresh now", Icon: "refresh", ID: "refresh-now", IconOnlyOnPhone: true,
 		Post: refreshPath, Target: "#refresh-control", Swap: "outerHTML"}
 	if st.Refreshing {
-		rc.Button = &Button{Label: "Refreshing…", Icon: "spinner", ID: "refresh-now", Busy: true}
+		rc.Button = &Button{Label: "Refreshing…", Icon: "spinner", ID: "refresh-now", IconOnlyOnPhone: true, Busy: true}
 	}
 	return rc
 }
@@ -128,10 +131,11 @@ func newNotice(st library.Status, now time.Time) *Notice {
 }
 
 // EmptyState is the view model for the empty-state component, shown in
-// place of a list. Loading is the first-load variant, centred under the
-// reel mark.
+// place of a list. Loading is the first-load variant: its lines over
+// skeleton rows shaped like the list that is coming.
 type EmptyState struct {
 	Loading  bool
+	Icon     string // "film", "tv" or "search", in a circle above the headline
 	Headline string
 	Lines    []string
 	Action   *Button // e.g. "Clear search"; nil for none
@@ -154,7 +158,12 @@ func firstLoad(st library.Status) *EmptyState {
 // what ("movies"), what Jellyfin calls them ("series") and how new ones
 // are described ("Shows").
 func emptyLibrary(st library.Status, now time.Time, what, jellyfinName, added string) *EmptyState {
+	icon := "film"
+	if jellyfinName == "series" {
+		icon = "tv"
+	}
 	return &EmptyState{
+		Icon:     icon,
 		Headline: "There are no " + what + " on this server",
 		Lines: []string{
 			"Jellyfin reported no " + jellyfinName + " at the last refresh, " + formatAgo(now.Sub(st.Snapshot.LoadedAt)) + ".",
@@ -167,6 +176,7 @@ func emptyLibrary(st library.Status, now time.Time, what, jellyfinName, added st
 // "No movies match “xyz”", with a button that clears the search.
 func noMatches(what, search string) *EmptyState {
 	return &EmptyState{
+		Icon:     "search",
 		Headline: "No " + what + " match “" + search + "”",
 		Lines:    []string{"Search looks at titles only."},
 		Action:   clearSearchButton(),
@@ -212,45 +222,71 @@ type Search struct {
 	Value string
 }
 
-// SortControl is the view model for the sort-control component: "Sort by"
-// and a segment per key, then the direction button. Sort and Dir are the
-// current view, carried as hidden fields; the segments and the direction
-// button submit set-sort and set-dir, which replace them.
+// SortControl is the view model for the sort-control component: the
+// current view as hidden fields, and a select of every order, which is how a
+// phone (with no list header) sorts. The select submits set-order, which
+// replaces sort and dir.
 type SortControl struct {
 	Sort, Dir string
 	Options   []SortOption
-	Direction Button
 }
 
-// SortOption is one segment of the sort control. Every key looks the same
-// apart from which is selected (DESIGN.md §3).
+// SortOption is one order in the sort select: "Size, largest first".
 type SortOption struct {
-	ID       string // "sort-size", stable across swaps so focus stays put
+	Value    string // "size-desc", or "size" for ascending
 	Label    string
-	Value    string
 	Selected bool
 }
 
 var sortLabels = map[library.SortKey]string{
 	library.SortTitle: "Title",
 	library.SortYear:  "Year",
-	library.SortAdded: "Date added",
+	library.SortAdded: "Added",
 	library.SortSize:  "Size",
 }
 
+// sortPhrases says what each key's ascending and descending orders put
+// first, in the words people use for it.
+var sortPhrases = map[library.SortKey][2]string{
+	library.SortTitle: {"A to Z", "Z to A"},
+	library.SortYear:  {"oldest first", "newest first"},
+	library.SortAdded: {"oldest first", "newest first"},
+	library.SortSize:  {"smallest first", "largest first"},
+}
+
+// sortPhrase is sortPhrases for one direction.
+func sortPhrase(k library.SortKey, desc bool) string {
+	if desc {
+		return sortPhrases[k][1]
+	}
+	return sortPhrases[k][0]
+}
+
+// firstDesc reports whether a key's first click sorts descending: titles
+// start at A, dates and sizes at the newest and largest.
+func firstDesc(k library.SortKey) bool {
+	return k != library.SortTitle
+}
+
+// orderValue is the set-order value for a key and direction.
+func orderValue(k library.SortKey, desc bool) string {
+	if desc {
+		return string(k) + "-desc"
+	}
+	return string(k)
+}
+
 // parseView reads a list's view from its query: q, sort and dir, then the
-// form's buttons, set-sort, set-dir and clear, which override them.
+// form's set-order (the sort select) and clear, which override them.
 func parseView(q url.Values) library.View {
 	v := library.View{
 		Search: strings.TrimSpace(q.Get("q")),
 		Sort:   library.ParseSortKey(q.Get("sort")),
 		Desc:   q.Get("dir") == "desc",
 	}
-	if s := q.Get("set-sort"); s != "" {
-		v.Sort = library.ParseSortKey(s)
-	}
-	if d := q.Get("set-dir"); d != "" {
-		v.Desc = d == "desc"
+	if o := q.Get("set-order"); o != "" {
+		key, desc := strings.CutSuffix(o, "-desc")
+		v.Sort, v.Desc = library.ParseSortKey(key), desc
 	}
 	if q.Get("clear") != "" {
 		v.Search = ""
@@ -295,36 +331,98 @@ func newListControls(action string, v library.View, seasons string, selectOOB ..
 	c := &ListControls{
 		ID:        listControlsID,
 		Action:    action,
-		SelectOOB: "#page-summary,#sort-control",
+		SelectOOB: listSelectOOB(selectOOB...),
 		Seasons:   seasons,
 		Search:    Search{ID: "search-q", Value: v.Search},
 		Sort:      SortControl{Sort: string(v.Sort), Dir: "asc"},
 	}
-	for _, id := range selectOOB {
-		c.SelectOOB += ",#" + id
+	if v.Desc {
+		c.Sort.Dir = "desc"
 	}
 	if c.Sort.Sort == "" {
 		c.Sort.Sort = string(library.SortTitle)
 	}
 	for _, k := range library.SortKeys {
-		c.Sort.Options = append(c.Sort.Options, SortOption{ID: "sort-" + string(k), Label: sortLabels[k],
-			Value: string(k), Selected: string(k) == c.Sort.Sort})
-	}
-	// The button shows the current direction and switches to the other.
-	c.Sort.Direction = Button{Label: "Ascending", Icon: "arrow-up", ID: "sort-dir", Type: "submit", Name: "set-dir", Value: "desc"}
-	if v.Desc {
-		c.Sort.Dir = "desc"
-		c.Sort.Direction.Label, c.Sort.Direction.Icon, c.Sort.Direction.Value = "Descending", "arrow-down", "asc"
+		// Each key's first-click order comes first.
+		for _, desc := range []bool{firstDesc(k), !firstDesc(k)} {
+			c.Sort.Options = append(c.Sort.Options, SortOption{
+				Value:    orderValue(k, desc),
+				Label:    sortLabels[k] + ", " + sortPhrase(k, desc),
+				Selected: string(k) == c.Sort.Sort && desc == v.Desc,
+			})
+		}
 	}
 	return c
+}
+
+// listSelectOOB is what a search, sort or header click swaps in beside the
+// results: the sort control, plus the page's own extras. (The tabs and the
+// summary come back marked hx-swap-oob; see list-fragment.)
+func listSelectOOB(extra ...string) string {
+	oob := "#sort-control"
+	for _, id := range extra {
+		oob += ",#" + id
+	}
+	return oob
+}
+
+// ListHead is the view model for the list-head component: the column
+// labels above a list, where every key but completion sorts the list. A
+// header link sorts by its key; on the current key it reverses the order.
+type ListHead struct {
+	SelectOOB  string // as ListControls.SelectOOB
+	Columns    []SortHeader
+	Completion string // "Completed by"; doesn't sort
+}
+
+// SortHeader is one sortable column label.
+type SortHeader struct {
+	ID     string // "sort-size", stable across swaps so focus stays put
+	Key    string // "size", which places the column
+	Label  string
+	Href   string // the view sorted by this column
+	Hint   string // what a click does: "Sort by size, largest first"
+	Active bool   // the list is sorted by this column
+	Desc   bool   // with Active: descending
+	Sorted string // with Active, for screen readers: "sorted largest first"
+}
+
+// newListHead builds a list's header. It keeps the search and seasons the
+// way the list-controls form does.
+func newListHead(path string, v library.View, seasons string, completion string, selectOOB ...string) *ListHead {
+	h := &ListHead{SelectOOB: listSelectOOB(selectOOB...), Completion: completion}
+	cur := v.Sort
+	if cur == "" {
+		cur = library.SortTitle
+	}
+	for _, k := range library.SortKeys {
+		next := firstDesc(k)
+		if k == cur {
+			next = !v.Desc
+		}
+		col := SortHeader{
+			ID:     "sort-" + string(k),
+			Key:    string(k),
+			Label:  sortLabels[k],
+			Href:   viewURL(path, library.View{Search: v.Search, Sort: k, Desc: next}, expansion{seasons: seasons}),
+			Hint:   "Sort by " + strings.ToLower(sortLabels[k]) + ", " + sortPhrase(k, next),
+			Active: k == cur,
+			Desc:   k == cur && v.Desc,
+		}
+		if col.Active {
+			col.Sorted = "sorted " + sortPhrase(k, v.Desc)
+		}
+		h.Columns = append(h.Columns, col)
+	}
+	return h
 }
 
 // MoviesPage is the view model for pages/movies.tmpl.
 type MoviesPage struct {
 	Page
 	Loaded   bool
-	Summary  string        // e.g. "1,284 movies", or "3 of 1,284 movies match"
 	Controls *ListControls // search and sort; nil with no movies
+	Head     *ListHead     // the sortable column labels; nil with no movies
 	Notice   *Notice       // a failed refresh; nil normally
 	Empty    *EmptyState   // first load, no movies or no matches; nil when there's a list
 	Movies   []MovieRow
@@ -334,8 +432,8 @@ type MoviesPage struct {
 type TVPage struct {
 	Page
 	Loaded    bool
-	Summary   string        // e.g. "212 series · 1,406 seasons · 9.7 TB on disk"
 	Controls  *ListControls // search and sort; nil with no series
+	Head      *ListHead     // the sortable column labels; nil with no series
 	Notice    *Notice       // a failed refresh; nil normally
 	Empty     *EmptyState   // first load, no series or no matches; nil when there's a list
 	ExpandAll *Button       // "Expand all" / "Collapse all"; nil with no series
@@ -370,12 +468,17 @@ func newPoster(id, title, tag string) Poster {
 type Button struct {
 	Label   string
 	Primary bool // the accent-filled button, password screen only
+	// Ghost is borderless secondary text that fills on hover ("Expand all").
+	Ghost bool
+	// IconOnlyOnPhone hides the label on a phone, keeping it as the
+	// accessible name, and makes the button a 44px square.
+	IconOnlyOnPhone bool
 	// Disclosure is the borderless "Show 35 seasons" / "Hide seasons"
 	// button, with a chevron that follows Expanded.
 	Disclosure bool
-	// Icon is drawn before the label: "expand-all", "collapse-all",
-	// "refresh", or "spinner" (an arc that spins, still under reduced
-	// motion). Disclosure buttons draw their own chevron.
+	// Icon is a Lucide icon drawn before the label: "expand-all",
+	// "collapse-all", "refresh", or "spinner" (an arc that spins, still under
+	// reduced motion). Disclosure buttons draw their own chevron.
 	Icon string
 	ID   string // stable across htmx swaps, so focus stays on the button
 	// Busy is an action already under way ("Refreshing…"): dimmed and
@@ -420,47 +523,46 @@ func newSize(bytes int64) Size {
 	return Size{Value: v, Unit: u}
 }
 
-// UserTag is the view model for the user-tag component: a user's name with
-// their two-letter code on their hue. An in-progress tag also shows how many
-// episodes they've played, "9 / 12", with a thin bar.
+// UserTag is the view model for the user-tag component: a user's name after
+// a dot in their colour. An in-progress tag has a ring for a dot and also
+// shows how many episodes they've played, "9 / 12".
 type UserTag struct {
-	Name string
-	Code string // "SA", "AK"; what tells users apart
-	Hue  int    // 1–10, selecting --user-1…--user-10
+	Name string // what tells users apart
+	Hue  int    // 1–8 selects --series-1…--series-8; 9 is --series-other
 	// Played and Available are set for an in-progress tag only.
 	Played, Available string
-	Percent           int // the bar's fill, 1–99
 }
 
 // newProgressTag is the user's tag with their progress through a season.
 func newProgressTag(tag UserTag, p library.Progress) UserTag {
 	tag.Played = formatNumber(p.Played)
 	tag.Available = formatNumber(p.Available)
-	// At least a sliver shows for "1 / 200"; never full, since in progress
-	// means not every episode.
-	tag.Percent = min(max(p.Played*100/max(p.Available, 1), 1), 99)
 	return tag
 }
 
-// userHues is how many --user-N tokens there are; past that, hues wrap.
-const userHues = 10
+// userHues is how many --series-N tokens there are; every user past them
+// shares --series-other, hue userHues+1 (House: "everything past eight uses
+// series-other").
+const userHues = 8
 
 // newUserTags gives every user their tag, keyed by user ID. Hues follow
-// Jellyfin's /Users order, so a user looks the same everywhere in the app.
+// Jellyfin's /Users order and never reshuffle, so a user looks the same
+// everywhere in the app.
 func newUserTags(users []library.User) map[string]UserTag {
 	tags := make(map[string]UserTag, len(users))
 	for i, u := range users {
-		tags[u.ID] = UserTag{Name: u.Name, Code: userCode(u.Name), Hue: i%userHues + 1}
+		tags[u.ID] = UserTag{Name: u.Name, Hue: min(i, userHues) + 1}
 	}
 	return tags
 }
 
 // groupCollapseAt is the number of users at which a user-group collapses to
-// a stack of codes (Components sheet: "Five or more users, collapsed").
+// a stack of dots and a count (Components sheet: "Five or more users,
+// collapsed").
 const groupCollapseAt = 5
 
 // UserGroup is the view model for the user-group component. Collapsed groups
-// show a stack of codes and "All 10 users" / "6 users", expanding to Tags.
+// show a stack of dots and "All 10 users" / "6 users", expanding to Tags.
 type UserGroup struct {
 	Tags        []UserTag
 	Collapsed   bool
@@ -505,7 +607,7 @@ func newCompletion(completed []library.User, inProgress []library.Progress, tags
 type MovieRow struct {
 	Title      string
 	Year       string // empty when unknown
-	Added      string // e.g. "Added 14 Feb 2024"; empty when unknown
+	Added      string // e.g. "14 Feb 2024"; empty when unknown
 	Poster     Poster
 	Size       Size
 	Completion Completion
@@ -515,7 +617,7 @@ func newMovieRow(m library.Movie, tags map[string]UserTag, totalUsers int) Movie
 	return MovieRow{
 		Title:      m.Title,
 		Year:       formatYear(m.Year),
-		Added:      formatAdded(m.Added),
+		Added:      formatDate(m.Added),
 		Poster:     newPoster(m.ID, m.Title, m.PosterTag),
 		Size:       newSize(m.Size),
 		Completion: newCompletion(m.CompletedBy, nil, tags, totalUsers),
@@ -540,6 +642,7 @@ func newMoviesPage(st library.Status, now time.Time, v library.View) MoviesPage 
 		return p
 	}
 	p.Controls = newListControls("/movies", v, "")
+	p.Head = newListHead("/movies", v, "", "Completed by")
 	movies := library.ArrangeMovies(snap.Movies, v)
 	if v.Search != "" {
 		p.Summary = matchSummary(len(movies), len(snap.Movies), "movie", "movies")
@@ -571,6 +674,7 @@ type SeriesRow struct {
 	ID     string // the element ID, "series-{id}"
 	Title  string
 	Year   string // empty when unknown
+	Added  string // "14 Feb 2024"; empty when unknown
 	Counts string // "2 seasons · 24 episodes"
 	Poster Poster
 	Size   Size
@@ -664,6 +768,7 @@ func newSeriesRow(sr library.Series, tags map[string]UserTag, totalUsers int, v 
 		ID:        "series-" + sr.ID,
 		Title:     sr.Title,
 		Year:      formatYear(sr.Year),
+		Added:     formatDate(sr.Added),
 		Counts:    formatCount(len(sr.Seasons), "season", "seasons") + " · " + formatCount(sr.Episodes, "episode", "episodes"),
 		Poster:    newPoster(sr.ID, sr.Title, sr.PosterTag),
 		Size:      newSumSize(sr.Size, sr.UnknownSizes),
@@ -733,10 +838,11 @@ func newTVPage(st library.Status, now time.Time, v library.View, exp expansion) 
 	}
 	p.Summary = formatCount(len(snap.Series), "series", "series") + " · " + formatCount(nSeasons, "season", "seasons") + onDisk(bytes)
 	p.Controls = newListControls("/tv", v, exp.seasons, "tv-expand-all")
+	p.Head = newListHead("/tv", v, exp.seasons, "Completed by · In progress", "tv-expand-all")
 	// "Expand all" keeps the search and sort; it is there even when the
 	// search matches nothing, so the swapped-in page head keeps its place.
-	p.ExpandAll = &Button{Label: "Expand all", Icon: "expand-all", ID: "tv-expand-all",
-		Get: viewURL("/tv", v, expansion{seasons: "all"}), Target: "main", Swap: "innerHTML", PushURL: true}
+	p.ExpandAll = &Button{Label: "Expand all", Icon: "expand-all", ID: "tv-expand-all", Ghost: true,
+		Get: viewURL("/tv", v, expansion{seasons: "all"}), Target: "#page-content", Swap: "innerHTML", PushURL: true}
 	if exp.seasons == "all" {
 		p.ExpandAll.Label, p.ExpandAll.Icon, p.ExpandAll.Get = "Collapse all", "collapse-all", viewURL("/tv", v, expansion{seasons: "none"})
 	}

@@ -29,7 +29,7 @@ var searchMovies = stubSnapshots{ok: true, snap: library.Snapshot{
 	},
 }}
 
-var rowTitle = regexp.MustCompile(`<h2 class="(?:movie|series)-row__title">([^<]*)</h2>`)
+var rowTitle = regexp.MustCompile(`<h2 class="media-row__title (?:movie|series)-row__title">([^<]*)</h2>`)
 
 // titles lists the row titles in a page, in order.
 func titles(body string) []string {
@@ -51,14 +51,14 @@ func TestSearchFiltersBothTabsIgnoringCase(t *testing.T) {
 	if got := strings.Join(titles(body), "|"); got != "Blade Runner|Blade Runner 2049" {
 		t.Errorf("movies q=BLADE: %s", got)
 	}
-	assertContains(t, body, `<p id="page-summary" class="page-head__summary">2 of 4 movies match</p>`,
+	assertContains(t, body, `<p id="page-summary" class="page-header__summary">2 of 4 movies match</p>`,
 		`value="BLADE"`)
 
 	tv := get(t, h, "/tv?q=simp").Body.String()
 	if got := strings.Join(titles(tv), "|"); got != "The Simpsons" {
 		t.Errorf("tv q=simp: %s", got)
 	}
-	assertContains(t, tv, `<p id="page-summary" class="page-head__summary">1 of 3 series match</p>`)
+	assertContains(t, tv, `<p id="page-summary" class="page-header__summary">1 of 3 series match</p>`)
 }
 
 func TestSortBothTabsBothDirections(t *testing.T) {
@@ -96,8 +96,8 @@ func TestSortBothTabsBothDirections(t *testing.T) {
 }
 
 // The controls are a plain GET form: with no JavaScript, pressing Enter in
-// the search box or any sort button submits it, and the page redirects to
-// the tidy URL for that view.
+// the search box or the sort select's button submits it, and the page
+// redirects to the tidy URL for that view.
 func TestControlsAreAPlainForm(t *testing.T) {
 	h := newTestHandler(t, searchMovies)
 	body := get(t, h, "/movies?q=blade&sort=size&dir=desc").Body.String()
@@ -106,9 +106,10 @@ func TestControlsAreAPlainForm(t *testing.T) {
 		`<input type="search" id="search-q" class="search__input" name="q" value="blade" placeholder="Search titles" aria-label="Search titles"`,
 		`<input type="hidden" name="sort" value="size">`,
 		`<input type="hidden" name="dir" value="desc">`,
-		`<button type="submit" id="sort-size" class="sort-control__segment" name="set-sort" value="size" aria-pressed="true">Size</button>`,
-		`<button type="submit" id="sort-title" class="sort-control__segment" name="set-sort" value="title" aria-pressed="false">Title</button>`,
-		`name="set-dir" value="asc"`, `Descending</button>`,
+		`<select id="sort-order" class="sort-control__select" name="set-order">`,
+		`<option value="size-desc" selected>Size, largest first</option>`,
+		`<option value="title">Title, A to Z</option>`,
+		`<noscript><button type="submit" class="button">Sort</button></noscript>`,
 		`name="clear" value="1"`,
 	)
 	// Enter submits with the form's default button: a nameless one ahead
@@ -120,12 +121,12 @@ func TestControlsAreAPlainForm(t *testing.T) {
 
 	for _, tc := range []struct{ path, want string }{
 		{"/movies?q=blade&sort=title&dir=asc", "/movies?q=blade"},
-		{"/movies?q=blade&sort=title&dir=asc&set-sort=year", "/movies?q=blade&sort=year"},
-		{"/movies?q=&sort=year&dir=asc&set-dir=desc", "/movies?dir=desc&sort=year"},
+		{"/movies?q=blade&sort=title&dir=asc&set-order=year", "/movies?q=blade&sort=year"},
+		{"/movies?q=&sort=year&dir=asc&set-order=year-desc", "/movies?dir=desc&sort=year"},
 		{"/movies?q=blade&sort=size&dir=desc&clear=1", "/movies?dir=desc&sort=size"},
 		{"/movies?q=++blade+&sort=bogus", "/movies?q=blade"},
 		{"/movies?q=&sort=title&dir=asc", "/movies"},
-		{"/tv?seasons=all&q=simp&sort=title&dir=asc&set-sort=size", "/tv?q=simp&seasons=all&sort=size"},
+		{"/tv?seasons=all&q=simp&sort=title&dir=asc&set-order=size", "/tv?q=simp&seasons=all&sort=size"},
 	} {
 		rec := get(t, h, tc.path)
 		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != tc.want {
@@ -141,20 +142,21 @@ func TestControlsAreAPlainForm(t *testing.T) {
 }
 
 // With htmx, the form fetches the page's content and swaps in the results,
-// summary and sort control, leaving the search box (and its caret) alone.
-// The response puts the tidy URL in the address bar.
+// summary and sort control, leaving the search box (and its caret) alone;
+// a new order in the select submits at once. The response puts the tidy
+// URL in the address bar.
 func TestControlsSwapResultsWithHtmx(t *testing.T) {
 	h := newTestHandler(t, searchMovies)
 	body := get(t, h, "/movies").Body.String()
 	assertContains(t, body,
-		`hx-get="/movies" hx-trigger="submit, input delay:200ms from:#search-q" hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-select-oob="#page-summary,#sort-control" hx-sync="this:replace"`,
+		`hx-get="/movies" hx-trigger="submit, input delay:200ms from:#search-q, change[target.name=='set-order']" hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-select-oob="#sort-control" hx-sync="this:replace"`,
 		`<div id="results" class="results">`,
 		`<div id="sort-control" class="sort-control">`,
 	)
 	tv := get(t, h, "/tv").Body.String()
-	assertContains(t, tv, `hx-get="/tv"`, `hx-select-oob="#page-summary,#sort-control,#tv-expand-all"`)
+	assertContains(t, tv, `hx-get="/tv"`, `hx-select-oob="#sort-control,#tv-expand-all"`)
 
-	rec := htmxGet(t, h, "/movies?q=blade&sort=title&dir=asc&set-sort=size")
+	rec := htmxGet(t, h, "/movies?q=blade&sort=title&dir=asc&set-order=size")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d", rec.Code)
 	}
@@ -162,8 +164,10 @@ func TestControlsSwapResultsWithHtmx(t *testing.T) {
 		t.Errorf("HX-Replace-Url = %q", got)
 	}
 	frag := rec.Body.String()
-	assertNotContains(t, frag, "<html", "app-header__actions")
-	assertContains(t, frag, `<div id="results" class="results">`, `id="page-summary"`, `aria-pressed="true">Size</button>`)
+	assertNotContains(t, frag, "<html", "page-header__actions")
+	assertContains(t, frag, `<div id="results" class="results">`,
+		`<p id="page-summary" class="page-header__summary" hx-swap-oob="true">2 of 4 movies match</p>`,
+		`<option value="size" selected>Size, smallest first</option>`)
 	if got := strings.Join(titles(frag), "|"); got != "Blade Runner|Blade Runner 2049" {
 		t.Errorf("fragment rows: %s", got)
 	}
@@ -194,13 +198,13 @@ func TestNoSearchResults(t *testing.T) {
 	assertContains(t, body,
 		`<h2 class="empty-state__headline">No movies match “xyz”</h2>`,
 		`<p class="empty-state__line">Search looks at titles only.</p>`,
-		`form="list-controls" name="clear" value="1"`, `Clear search</button>`,
-		`<p id="page-summary" class="page-head__summary">0 of 4 movies match</p>`,
+		`form="list-controls" name="clear" value="1"`, `Clear search</span></button>`,
+		`<p id="page-summary" class="page-header__summary">0 of 4 movies match</p>`,
 		`<div id="results" class="results">`,
 	)
 	assertNotContains(t, body, "list-head")
 	tv := get(t, h, "/tv?q=%3Cb%3E").Body.String()
-	assertContains(t, tv, `<h2 class="empty-state__headline">No TV shows match “&lt;b&gt;”</h2>`, "Clear search</button>")
+	assertContains(t, tv, `<h2 class="empty-state__headline">No TV shows match “&lt;b&gt;”</h2>`, "Clear search</span></button>")
 	assertNotContains(t, tv, "<b>")
 }
 
@@ -217,20 +221,52 @@ func TestEmptyLibraryHasNoControls(t *testing.T) {
 }
 
 // DESIGN.md §3: every sort is presented the same way; no key is styled or
-// labelled differently from the others.
+// labelled differently from the others, apart from which one is current.
 func TestEverySortLooksTheSame(t *testing.T) {
 	h := newTestHandler(t, searchMovies)
 	for _, sort := range []string{"", "?sort=year", "?sort=added", "?sort=size"} {
 		body := get(t, h, "/movies"+sort).Body.String()
-		for _, m := range regexp.MustCompile(`<button type="submit" id="sort-(?:title|year|added|size)" class="([^"]*)"`).FindAllStringSubmatch(body, -1) {
-			if m[1] != "sort-control__segment" {
-				t.Errorf("%s: segment styled %q", sort, m[1])
+		heads := regexp.MustCompile(`<a id="sort-(title|year|added|size)" class="([^"]*)"`).FindAllStringSubmatch(body, -1)
+		if len(heads) != 4 {
+			t.Fatalf("%s: %d sortable headers, want 4", sort, len(heads))
+		}
+		active := 0
+		for _, m := range heads {
+			c := strings.TrimSuffix(m[2], " list-head__sort--active")
+			if c != m[2] {
+				active++
+			}
+			if c != "list-head__sort list-head__sort--"+m[1] {
+				t.Errorf("%s: header styled %q", sort, m[2])
 			}
 		}
-		if n := strings.Count(body, `aria-pressed="true"`); n != 1 {
-			t.Errorf("%s: %d segments selected", sort, n)
+		if active != 1 || strings.Count(body, " selected>") != 1 {
+			t.Errorf("%s: %d headers and %d options current, want 1 each", sort, active, strings.Count(body, " selected>"))
 		}
 	}
+}
+
+// Clicking a column header sorts by it, or reverses it if it is the
+// current one: a link that works without JavaScript and, with htmx, swaps
+// the results in place and pushes the URL.
+func TestListHeadSortsByClick(t *testing.T) {
+	h := newTestHandler(t, searchMovies)
+	body := get(t, h, "/movies?q=blade&sort=year").Body.String()
+	assertContains(t, body,
+		`<a id="sort-year" class="list-head__sort list-head__sort--year list-head__sort--active" href="/movies?dir=desc&amp;q=blade&amp;sort=year" title="Sort by year, newest first" hx-get="/movies?dir=desc&amp;q=blade&amp;sort=year" hx-target="#results" hx-select="#results" hx-swap="outerHTML" hx-select-oob="#sort-control" hx-push-url="true">Year`,
+		`<span class="visually-hidden">, sorted oldest first</span></a>`,
+		`<a id="sort-size" class="list-head__sort list-head__sort--size" href="/movies?dir=desc&amp;q=blade&amp;sort=size" title="Sort by size, largest first"`,
+		`<a id="sort-title" class="list-head__sort list-head__sort--title" href="/movies?q=blade" title="Sort by title, A to Z"`,
+		`<span class="list-head__completion">Completed by</span>`,
+	)
+	frag := htmxGet(t, h, "/movies?dir=desc&q=blade&sort=year").Body.String()
+	if got := strings.Join(titles(frag), "|"); got != "Blade Runner 2049|Blade Runner" {
+		t.Errorf("rows after the click: %s", got)
+	}
+	tv := get(t, h, "/tv?seasons=all").Body.String()
+	assertContains(t, tv, `href="/tv?dir=desc&amp;seasons=all&amp;sort=size"`,
+		`hx-select-oob="#sort-control,#tv-expand-all" hx-push-url="true"`,
+		`<span class="list-head__completion">Completed by · In progress</span>`)
 }
 
 // The tabs carry the sort and direction to the other tab, but not the
@@ -239,24 +275,24 @@ func TestTabsCarrySortAndLayoutButNotSearch(t *testing.T) {
 	h := newTestHandler(t, searchMovies)
 	body := get(t, h, "/movies?q=blade&sort=size&dir=desc").Body.String()
 	assertContains(t, body,
-		`<nav id="app-tabs" class="app-header__tabs" aria-label="Library">`,
-		`href="/movies?dir=desc&amp;sort=size" aria-current="page">Movies`,
-		`href="/tv?dir=desc&amp;sort=size">TV shows`)
+		`<nav id="app-tabs" class="app-nav__tabs" aria-label="Library">`,
+		`href="/movies?dir=desc&amp;sort=size" aria-current="page">`,
+		`href="/tv?dir=desc&amp;sort=size">`)
 
 	tv := get(t, h, "/tv?q=simp&sort=year&seasons=all").Body.String()
-	assertContains(t, tv, `href="/movies?sort=year">Movies`, `href="/tv?sort=year" aria-current="page">TV shows`)
+	assertContains(t, tv, `href="/movies?sort=year">`, `href="/tv?sort=year" aria-current="page">`)
 
 	// A search or sort swap sends the tabs along, swapped out of band into
 	// the header, so they follow the new sort.
-	frag := htmxGet(t, h, "/movies?q=blade&set-sort=year").Body.String()
-	assertContains(t, frag, `<nav id="app-tabs" class="app-header__tabs" aria-label="Library" hx-swap-oob="true">`,
-		`href="/tv?sort=year">TV shows`)
-	assertNotContains(t, frag, "<html", "app-header__actions")
+	frag := htmxGet(t, h, "/movies?q=blade&set-order=year").Body.String()
+	assertContains(t, frag, `<nav id="app-tabs" class="app-nav__tabs" aria-label="Library" hx-swap-oob="true">`,
+		`href="/tv?sort=year">`)
+	assertNotContains(t, frag, "<html", "page-header__actions")
 }
 
 func TestMoviesSummaryShowsSizeOnDisk(t *testing.T) {
 	h := newTestHandler(t, searchMovies)
 	// 30 + 50 + 20 GiB known; Blade Runner 2049's size is unknown.
 	assertContains(t, get(t, h, "/movies").Body.String(),
-		`<p id="page-summary" class="page-head__summary">4 movies · 100.0 GB on disk</p>`)
+		`<p id="page-summary" class="page-header__summary">4 movies · 100.0 GB on disk</p>`)
 }

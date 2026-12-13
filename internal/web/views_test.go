@@ -1,6 +1,7 @@
 package web
 
 import (
+	"net/url"
 	"reflect"
 	"testing"
 
@@ -15,16 +16,18 @@ func users(names ...string) []library.User {
 	return out
 }
 
-func TestUserTagsFollowJellyfinOrderAndWrapHues(t *testing.T) {
-	all := users("u1", "u2", "u3", "u4", "u5", "u6", "u7", "u8", "u9", "u10", "u11", "u12")
+// Users take --series-1…8 in Jellyfin's order; everyone past the eighth
+// shares --series-other (hue 9).
+func TestUserTagsFollowJellyfinOrderThenShareOther(t *testing.T) {
+	all := users("u1", "u2", "u3", "u4", "u5", "u6", "u7", "u8", "u9", "u10", "u11")
 	tags := newUserTags(all)
 	for i, u := range all {
-		want := i%10 + 1
+		want := min(i+1, 9)
 		if got := tags[u.ID].Hue; got != want {
 			t.Errorf("%s hue = %d, want %d", u.Name, got, want)
 		}
 	}
-	if got := tags["id-u1"]; got.Name != "u1" || got.Code != "U1" {
+	if got := tags["id-u1"]; got.Name != "u1" {
 		t.Errorf("tag = %+v", got)
 	}
 }
@@ -77,9 +80,9 @@ func TestProgressTag(t *testing.T) {
 		played, available int
 		want              UserTag
 	}{
-		{9, 12, UserTag{Name: "Priya", Code: "PR", Hue: 1, Played: "9", Available: "12", Percent: 75}},
-		{1, 200, UserTag{Name: "Priya", Code: "PR", Hue: 1, Played: "1", Available: "200", Percent: 1}},
-		{1199, 1200, UserTag{Name: "Priya", Code: "PR", Hue: 1, Played: "1,199", Available: "1,200", Percent: 99}},
+		{9, 12, UserTag{Name: "Priya", Hue: 1, Played: "9", Available: "12"}},
+		{1, 200, UserTag{Name: "Priya", Hue: 1, Played: "1", Available: "200"}},
+		{1199, 1200, UserTag{Name: "Priya", Hue: 1, Played: "1,199", Available: "1,200"}},
 	} {
 		got := newProgressTag(tags["id-Priya"], library.Progress{User: library.User{ID: "id-Priya"}, Played: tc.played, Available: tc.available})
 		if got != tc.want {
@@ -105,6 +108,63 @@ func TestNewSumSize(t *testing.T) {
 	} {
 		if got := newSumSize(tc.bytes, tc.unknown); got != tc.want {
 			t.Errorf("newSumSize(%d, %d) = %+v, want %+v", tc.bytes, tc.unknown, got, tc.want)
+		}
+	}
+}
+
+// The sort select lists each key's first-click order first, and marks the
+// current one; the list head links reverse the current key and start the
+// others at their first-click order.
+func TestSortControlAndListHead(t *testing.T) {
+	v := library.View{Search: "an", Sort: library.SortSize, Desc: true}
+	c := newListControls("/tv", v, "all", "tv-expand-all")
+	var values, selected []string
+	for _, o := range c.Sort.Options {
+		values = append(values, o.Value)
+		if o.Selected {
+			selected = append(selected, o.Label)
+		}
+	}
+	if want := []string{"title", "title-desc", "year-desc", "year", "added-desc", "added", "size-desc", "size"}; !reflect.DeepEqual(values, want) {
+		t.Errorf("options = %v, want %v", values, want)
+	}
+	if !reflect.DeepEqual(selected, []string{"Size, largest first"}) {
+		t.Errorf("selected = %v", selected)
+	}
+	if c.SelectOOB != "#sort-control,#tv-expand-all" {
+		t.Errorf("SelectOOB = %q", c.SelectOOB)
+	}
+
+	h := newListHead("/tv", v, "all", "Completed by", "tv-expand-all")
+	want := map[string]SortHeader{
+		"title": {ID: "sort-title", Key: "title", Label: "Title", Href: "/tv?q=an&seasons=all", Hint: "Sort by title, A to Z"},
+		"year":  {ID: "sort-year", Key: "year", Label: "Year", Href: "/tv?dir=desc&q=an&seasons=all&sort=year", Hint: "Sort by year, newest first"},
+		"added": {ID: "sort-added", Key: "added", Label: "Added", Href: "/tv?dir=desc&q=an&seasons=all&sort=added", Hint: "Sort by added, newest first"},
+		"size": {ID: "sort-size", Key: "size", Label: "Size", Href: "/tv?q=an&seasons=all&sort=size", Hint: "Sort by size, smallest first",
+			Active: true, Desc: true, Sorted: "sorted largest first"},
+	}
+	if len(h.Columns) != 4 {
+		t.Fatalf("columns = %+v", h.Columns)
+	}
+	for _, col := range h.Columns {
+		if col != want[col.Key] {
+			t.Errorf("%s = %+v, want %+v", col.Key, col, want[col.Key])
+		}
+	}
+	if h.Completion != "Completed by" {
+		t.Errorf("Completion = %q", h.Completion)
+	}
+}
+
+func TestParseViewSetOrder(t *testing.T) {
+	for q, want := range map[string]library.View{
+		"sort=title&set-order=size-desc":    {Sort: library.SortSize, Desc: true},
+		"sort=size&dir=desc&set-order=year": {Sort: library.SortYear},
+		"set-order=bogus-desc":              {Sort: library.SortTitle, Desc: true},
+	} {
+		vals, _ := url.ParseQuery(q)
+		if got := parseView(vals); got != want {
+			t.Errorf("parseView(%s) = %+v, want %+v", q, got, want)
 		}
 	}
 }
